@@ -1,0 +1,48 @@
+# team.yaml for the server setup in deploy/ (docs/deploy.md):
+#   cp team.example.yaml team.yaml   and edit. No secrets in here; they go in deploy/.env.
+# All options: ../.agent-pm/team.example.yaml
+
+project:
+  tracker: github                   # your tracker; `agent-pm trackers` lists them (docs/trackers.md)
+  repo: your-org/your-repo
+  timezone: Europe/Vienna
+  leads: [alex]
+  ticket_language: en
+  allow_writes: true                # notes, how-tos and confirmed changes go back to the tracker
+  agent_accounts: [agent-pm-bot]    # the tracker login the agent writes with
+  agent_email: pm@example.org       # the agent's mailbox; replies go to pm+<id>@example.org
+  # The host name your mail provider writes into Authentication-Results; with it, forged
+  # mail is ignored (docs/running.md, "Security model").
+  # email_trusted_authserv_id: mx.example.org
+  control_plane_url: https://pm.example.org   # = https://$AGENT_PM_DOMAIN from deploy/.env
+
+cadence:
+  morning_triage: "08:30"
+  end_of_day: "17:30"
+  weekly_digest: "Fri 15:00"
+
+people:
+  alex:
+    name: Alex
+    role: team-lead
+    tracker_login: alex
+    channels:
+      email: alex@example.org
+    brief: {when: "08:00", format: email}
+
+  sam:
+    name: Sam
+    tracker_login: sam
+    language: de
+    channels:
+      signal: "+43 000 000000"      # Sam chats one-to-one with the agent's Signal number
+      email: sam@example.org
+    prefer: [signal, email]
+    brief: {when: "08:30", format: chat}
+
+# Inside the compose network the model server is called "ollama", not localhost.
+llm:
+  provider: openai-compatible
+  model: "gemma4"                   # pull it first: docker compose exec ollama ollama pull gemma4
+  base_url: "http://ollama:11434/v1"
+  # reasoning_effort: none          # for thinking models such as qwen3.5

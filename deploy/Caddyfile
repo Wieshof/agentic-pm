@@ -1,0 +1,22 @@
+# HTTPS for agent-pm. Caddy gets and renews the certificate for $AGENT_PM_DOMAIN itself;
+# the domain's DNS must point at this server before the first start.
+{$AGENT_PM_DOMAIN} {
+	encode gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		# Approval links carry a token; never pass it on to other sites.
+		Referrer-Policy no-referrer
+		-Server
+	}
+
+	# Only what people and trackers need: approval pages, webhooks, the health check.
+	@agent path /approve /webhooks/* /healthz
+	handle @agent {
+		reverse_proxy agent:8787
+	}
+	handle {
+		respond 404
+	}
+}

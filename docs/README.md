@@ -30,6 +30,7 @@ New here? Start with **[your first week](first-week.md)**. It has one lane for t
 |------|-----------------|
 | [Getting started](getting-started.md) | Connecting a tracker, morning briefs, the local model, where it runs |
 | [Running the agent](running.md) | Writing, approvals, email replies, webhooks, the daily cadence |
+| [Running it on a server](deploy.md) | Server sizing, and one Docker Compose stack with the agent, local model, Signal and HTTPS |
 | [Data quality](data-quality.md) | The questions it asks when details are missing |
 | [Supported trackers](trackers.md) | What works today and what is planned |
 

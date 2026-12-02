@@ -95,7 +95,7 @@ Jede Aufgabe erscheint genau einmal, in ihrem wichtigsten Abschnitt: überfälli
 Auf jedem Rechner, der zur Briefing-Zeit eingeschaltet ist: Solange der Rechner schläft, geht nichts raus.
 
 - **Zum Ausprobieren:** Dein Laptop reicht.
-- **Für den Alltag:** ein kleiner Rechner, der an bleibt, z. B. ein Mini-PC, ein Büro-Server oder ein kleiner gemieteter Server. Mit einem lokalen Modell plan mindestens 16 GB Arbeitsspeicher ein.
+- **Für den Alltag:** ein kleiner Rechner, der an bleibt, z. B. ein Mini-PC, ein Büro-Server oder ein kleiner gemieteter Server. Mit einem lokalen Modell plan mindestens 16 GB Arbeitsspeicher ein. Ein fertiges Docker-Setup und eine Größentabelle: [Auf einem Server betreiben](deploy.md).
 
 Deine Trackerdaten und das Modell bleiben auf diesem Rechner; nur die Briefings verlassen ihn, per E-Mail oder Chat.
 

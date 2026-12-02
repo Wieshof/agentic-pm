@@ -9,3 +9,5 @@ build/
 *.egg-info/
 .env
 .agent-pm/team.yaml
+deploy/team.yaml
+deploy/secrets/

@@ -30,6 +30,7 @@ Neu hier? Fang mit **[Deiner ersten Woche](first-week.md)** an. Sie hat einen We
 |-------|---------------------|
 | [Erste Schritte](getting-started.md) | Tracker verbinden, Morgen-Briefings, das lokale Modell, wo es läuft |
 | [Den Agenten betreiben](running.md) | Schreiben, Freigaben, Mail-Antworten, Webhooks, der tägliche Takt |
+| [Auf einem Server betreiben](deploy.md) | Servergröße und ein Docker-Compose-Stack mit Agent, lokalem Modell, Signal und HTTPS |
 | [Datenqualität](data-quality.md) | Die Fragen, die er stellt, wenn Angaben fehlen |
 | [Unterstützte Tracker](trackers.md) | Was heute funktioniert und was geplant ist |
 
