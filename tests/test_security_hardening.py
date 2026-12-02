@@ -3,6 +3,7 @@ sender checks, chat tags, approvals, web limits, footers, untrusted ticket text)
 
 import hashlib
 import hmac
+import json
 import ssl
 from collections.abc import Iterator
 from datetime import date, timedelta
@@ -31,6 +32,7 @@ from agentic_pm.engine.seams import block_fields
 from agentic_pm.inbound import Router
 from agentic_pm.inbox import ImapInbox, _verified_imap, poll_once
 from agentic_pm.knowledge import Analysis, render_howto
+from agentic_pm.llm import ChatMessage, Completion
 from agentic_pm.mcp_server import TrackerTools
 from agentic_pm.notify import EmailNotifier, RecordingNotifier
 from agentic_pm.web import create_app
@@ -61,6 +63,16 @@ def cfg(**project: Any) -> TeamConfig:
             },
         }
     )
+
+
+class FakeLLM:
+    name = "fake"
+
+    def __init__(self, result: dict[str, str]) -> None:
+        self.result = result
+
+    async def complete(self, messages: list[ChatMessage], **_: Any) -> Completion:
+        return Completion(text=json.dumps(self.result), model="fake")
 
 
 def ref(i: str = "12") -> TaskRef:
@@ -416,8 +428,6 @@ def test_howto_fields_are_one_line_each() -> None:
 
 
 async def test_long_messages_are_kept_whatever_the_model_says() -> None:
-    from tests.test_inbound import FakeLLM
-
     c, t, n = cfg(), tracker(), RecordingNotifier()
     other = {"kind": "other", "problem": "", "root_cause": "", "fix": "", "verification": ""}
     llm = FakeLLM(other)
