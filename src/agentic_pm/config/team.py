@@ -578,6 +578,18 @@ class TeamConfig(_Strict):
                     for err in e.errors():
                         loc = ".".join(str(x) for x in err["loc"])
                         errors.append(f"{where}.tracker_options.{loc}: {err['msg']}")
+            if tracker == "google-sheets":
+                from pydantic import ValidationError
+
+                from agentic_pm.adapters.google_sheets import GoogleSheetsOptions
+
+                try:
+                    GoogleSheetsOptions.model_validate(options)
+                except ValidationError as e:
+                    for err in e.errors():
+                        loc = ".".join(str(x) for x in err["loc"])
+                        where_opt = f"{where}.tracker_options" + (f".{loc}" if loc else "")
+                        errors.append(f"{where_opt}: {err['msg']}")
             if tracker == "openproject" and not base_url:
                 errors.append(f"{where}.base_url is required for tracker 'openproject'")
         for h in self.completeness.triage:

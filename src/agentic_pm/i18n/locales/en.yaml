@@ -255,6 +255,7 @@ texts:
     SOURCE_NOT_FOUND: the file wasn't found ({path}), so nothing could be checked
     UNSUPPORTED_FORMAT: '''{suffix}'' files aren''t supported; use .xlsx or .csv'
     SOURCE_READ_ERROR: the file couldn't be read ({error})
+    SOURCE_ACCESS_DENIED: no access to the sheet; share it with {account} (as Editor if the agent should write)
     MISSING_COLUMNS: 'required column(s) missing: {missing}'
     SHEET_NOT_FOUND: 'sheet ''{sheet}'' not found (sheets: {sheets})'
     COLUMN_NOT_FOUND: column '{column}' not found, so {key} is ignored

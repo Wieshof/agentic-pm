@@ -249,6 +249,8 @@ def source_env(cfg: TeamConfig, key: str, env: Mapping[str, str]) -> dict[str, s
     prefix = cfg.sources[key].env_prefix(key)
     if token := env.get(f"{prefix}TOKEN"):
         out.update(dict.fromkeys(_TOKEN_NAMES, token))
+    if account := env.get(f"{prefix}GOOGLE_SERVICE_ACCOUNT"):
+        out["AGENT_PM_GOOGLE_SERVICE_ACCOUNT"] = account
     if secret := env.get(f"{prefix}WEBHOOK_SECRET"):
         out["AGENT_PM_GITHUB_WEBHOOK_SECRET"] = secret
         out["AGENT_PM_GITEA_WEBHOOK_SECRET"] = secret

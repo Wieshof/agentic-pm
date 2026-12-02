@@ -74,6 +74,6 @@ Technische Details:
 
 ## Grenzen (vorerst)
 
-- **Nur lesend.** Der Agent schreibt nie in Deine Datei. Das Aktualisieren per Sprache oder WhatsApp gehört zu Phase 3.
+- **Nur lesend.** Der Agent schreibt nie in Deine Datei. Sollen Antworten aus dem Chat in der Tabelle landen, nimm stattdessen eine geteilte [Google-Tabelle](google-sheets.md).
 - **Keine Änderungsereignisse.** Die Tabelle wird bei jedem Briefing, Wochenrückblick oder `deps`-Lauf gelesen.
 - **Eine Tabelle pro Projekt.** Abhängigkeiten zu GitHub- oder OpenProject-Einträgen werden gemeldet, aber noch nicht geprüft; das kommt mit den Nahtstellen (Schritt 4.0a, [ADR-0006](../adr/0006-multiple-trackers-sources-and-seams.de.md)).

@@ -22,6 +22,7 @@ The matrix is generated from [`catalog.yaml`](../src/agentic_pm/adapters/catalog
 | Tracker | Status | Tier | Dependencies | Estimates | Due dates | Multi-assignee | Events | MCP | API · Auth | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|
 | **GitHub Issues** | ✅ available | 1 | ✅ | 🧩 | 🧩 | ✅ | ⚡ | ✅ | REST + GraphQL · Token / GitHub App | Due/estimate via body lines or milestone; Projects fields planned |
+| **Google Sheets** | ✅ available | 1 | 🔗 | 🧩 | 🧩 | ✅ | 🔄 | — | Sheets API v4 · Service account | A shared sheet as the tracker; same columns as spreadsheets, answers written back into the row, notes in an agent-owned tab *(not yet verified live)* |
 | **OpenProject** | ✅ available | 1 | ✅ | ✅ | ✅ | — | ⚡ | 👥 | REST v3 (HAL) · API key | Relations blocks/precedes/follows; tested with recorded responses *(not yet verified live)* |
 | **Spreadsheet (.xlsx / .csv)** | ✅ available | 1 | 🔗 | 🧩 | 🧩 | ✅ | 🔄 | — | local file (openpyxl / csv) · none | Zero-setup start for solo operators and small teams; read on every run, every skipped row reported |
 | **Gitea / Forgejo** | ✅ available ([#36](https://github.com/Wieshof/agentic-pm/issues/36)) | 2 | ✅ | — | ✅ | ✅ | ⚡ | 👥 | REST · Token | Native issue dependencies; no estimates (time tracking only) *(not yet verified live)* |

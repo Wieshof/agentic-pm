@@ -22,6 +22,7 @@ Die Tabelle wird aus [`catalog.yaml`](../../src/agentic_pm/adapters/catalog.yaml
 | Tracker | Status | Stufe | Abhängigkeiten | Schätzung | Fälligkeit | Mehrere Zuständige | Ereignisse | MCP | API · Auth | Hinweise |
 |---|---|---|---|---|---|---|---|---|---|---|
 | **GitHub Issues** | ✅ verfügbar | 1 | ✅ | 🧩 | 🧩 | ✅ | ⚡ | ✅ | REST + GraphQL · Token / GitHub App | Fälligkeit/Schätzung über Textzeilen oder Meilenstein; Projects-Felder geplant |
+| **Google Sheets** | ✅ verfügbar | 1 | 🔗 | 🧩 | 🧩 | ✅ | 🔄 | — | Sheets API v4 · Service account | Eine geteilte Tabelle als Tracker; dieselben Spalten wie bei Tabellendateien, Antworten landen in der Zeile, Notizen in einem eigenen Blatt des Agenten *(noch nicht live geprüft)* |
 | **OpenProject** | ✅ verfügbar | 1 | ✅ | ✅ | ✅ | — | ⚡ | 👥 | REST v3 (HAL) · API key | Beziehungen blocks/precedes/follows; mit aufgezeichneten Antworten getestet *(noch nicht live geprüft)* |
 | **Spreadsheet (.xlsx / .csv)** | ✅ verfügbar | 1 | 🔗 | 🧩 | 🧩 | ✅ | 🔄 | — | local file (openpyxl / csv) · none | Start ohne Einrichtung für Selbstständige und kleine Teams; bei jedem Lauf gelesen, jede übersprungene Zeile gemeldet |
 | **Gitea / Forgejo** | ✅ verfügbar ([#36](https://github.com/Wieshof/agentic-pm/issues/36)) | 2 | ✅ | — | ✅ | ✅ | ⚡ | 👥 | REST · Token | Native Issue-Abhängigkeiten; keine Schätzung (nur Zeiterfassung) *(noch nicht live geprüft)* |

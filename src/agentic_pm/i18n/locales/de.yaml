@@ -255,6 +255,7 @@ texts:
     SOURCE_NOT_FOUND: die Datei wurde nicht gefunden ({path}), deshalb konnte ich nichts prüfen
     UNSUPPORTED_FORMAT: '''{suffix}''-Dateien werden nicht unterstützt; nimm .xlsx oder .csv'
     SOURCE_READ_ERROR: die Datei konnte nicht gelesen werden ({error})
+    SOURCE_ACCESS_DENIED: kein Zugriff auf die Tabelle; teile sie mit {account} (als Bearbeiter, wenn der Agent schreiben soll)
     MISSING_COLUMNS: 'Pflichtspalte(n) fehlen: {missing}'
     SHEET_NOT_FOUND: 'Blatt ''{sheet}'' nicht gefunden (vorhanden: {sheets})'
     COLUMN_NOT_FOUND: Spalte '{column}' nicht gefunden, deshalb wird {key} ignoriert

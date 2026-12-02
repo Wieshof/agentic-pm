@@ -21,6 +21,7 @@ Severity = Literal["error", "warning"]
 ERROR_CODES = frozenset(
     {
         "SOURCE_NOT_FOUND",
+        "SOURCE_ACCESS_DENIED",
         "UNSUPPORTED_FORMAT",
         "SOURCE_READ_ERROR",
         "MISSING_COLUMNS",
