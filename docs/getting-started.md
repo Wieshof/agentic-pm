@@ -97,7 +97,7 @@ Each task appears once, in its most important section: overdue, others waiting f
 On any computer that is switched on at briefing time: nothing is sent while the machine sleeps.
 
 - **To try it:** your laptop is fine.
-- **For daily use:** a small machine that stays on, e.g. a mini PC, an office server or a small rented server. With a local model, plan for at least 16 GB of memory.
+- **For daily use:** a small machine that stays on, e.g. a mini PC, an office server or a small rented server. With a local model, plan for at least 16 GB of memory. A ready Docker setup and sizing table: [running it on a server](deploy.md).
 
 Your tracker data and the model stay on that machine; only the briefs leave it, by email or chat.
 

@@ -1,0 +1,67 @@
+# agent-pm on one server: the agent, a local model (Ollama), Signal (signal-cli) and HTTPS (Caddy).
+# Guide: docs/deploy.md. Start with:  cd deploy && docker compose up -d --build
+#
+# Only Caddy is reachable from the internet (ports 80/443), and it forwards only the
+# approval pages, webhooks and the health check. Ollama is never published. The
+# Signal API has no login of its own, so it listens on the server itself only
+# (127.0.0.1:8080), for registering the number over SSH.
+
+name: agent-pm
+
+services:
+  agent:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      AGENT_PM_SIGNAL_API_URL: http://signal:8080
+    volumes:
+      - ./team.yaml:/app/.agent-pm/team.yaml:ro
+      - ./secrets:/run/secrets/agent-pm:ro
+    depends_on:
+      - ollama
+      - signal
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    environment:
+      OLLAMA_KEEP_ALIVE: 24h # keep the model loaded instead of reloading it per call
+      OLLAMA_NUM_PARALLEL: "1" # one request at a time keeps memory use predictable
+      OLLAMA_MAX_LOADED_MODELS: "1"
+    volumes:
+      - ollama:/root/.ollama
+
+  signal:
+    image: bbernhard/signal-cli-rest-api:latest
+    restart: unless-stopped
+    environment:
+      MODE: native # agent-pm needs normal or native mode, not json-rpc
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - signal:/home/.local/share/signal-cli # the Signal account's keys: back this up
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      AGENT_PM_DOMAIN: ${AGENT_PM_DOMAIN:?set AGENT_PM_DOMAIN in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - agent
+
+volumes:
+  ollama:
+  signal:
+  caddy_data:
+  caddy_config:

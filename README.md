@@ -117,7 +117,7 @@ uv run agent-pm validate                  # checks the file, also for pasted sec
 uv run agent-pm brief --person alex       # your real brief (needs GITHUB_TOKEN)
 ```
 
-Next steps: [getting started](docs/getting-started.md) · [running the agent](docs/running.md) · [full example config](.agent-pm/team.example.yaml)
+Next steps: [getting started](docs/getting-started.md) · [running the agent](docs/running.md) · [on a server](docs/deploy.md) · [full example config](.agent-pm/team.example.yaml)
 
 ---
 

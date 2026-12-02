@@ -115,7 +115,7 @@ uv run agent-pm validate                  # prüft die Datei, auch auf versehent
 uv run agent-pm brief --person alex       # Dein echtes Briefing (braucht GITHUB_TOKEN)
 ```
 
-Weiter geht's: [Erste Schritte](docs/de/getting-started.md) · [Den Agenten betreiben](docs/de/running.md) · [vollständige Beispiel-Konfiguration](.agent-pm/team.example.yaml)
+Weiter geht's: [Erste Schritte](docs/de/getting-started.md) · [Den Agenten betreiben](docs/de/running.md) · [auf einem Server](docs/de/deploy.md) · [vollständige Beispiel-Konfiguration](.agent-pm/team.example.yaml)
 
 ---
 
