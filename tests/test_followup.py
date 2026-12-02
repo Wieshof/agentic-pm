@@ -58,7 +58,9 @@ def at(d: date) -> datetime:
 def asked(code: str, d: date) -> Comment:
     meta = AuditMeta(actor="agent-pm", channel=Channel.SYSTEM, reason=f"followup:{code}")
     return Comment(
-        author="agent-pm", body=f"🙋 asked\n\n{render_audit_footer(meta)}", created_at=at(d)
+        author="agent-pm",
+        body=f"🙋 asked\n\n{render_audit_footer(meta, signing_key=KEY)}",
+        created_at=at(d),
     )
 
 

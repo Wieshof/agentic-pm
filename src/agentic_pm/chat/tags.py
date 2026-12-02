@@ -6,13 +6,15 @@ reply needs, the same stateless trick as for email (docs/data-model.md):
     — #12                                  the task
     — #12 · due?                           a question whose answer is a date
     — #12 · estimate?                      … or an estimate
-    — #12 · set status done · 3f9a0c21d4   a proposed change, waiting for "yes"
+    — #12 · set status done · 6938c1f0…    a proposed change, waiting for "yes"
     — eng#12                               the same with several trackers (ADR-0006)
 
 A proposal is HMAC-signed with AGENT_PM_SIGNING_KEY. Signal lets the sender's
 app supply the quoted text, so without the signature someone could quote a
 "proposal" the agent never made. Matrix quotes are fetched from the server,
-but are checked the same way.
+but are checked the same way. The signature also binds the person it was made
+for and an expiry (the first 8 hex digits), so a seen tag can't be replayed by
+someone else or weeks later.
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import re
+import time
 from datetime import date
 from typing import Literal
 
@@ -33,7 +36,7 @@ Field = Literal["due", "estimate", "status"]
 _TAG = re.compile(
     r"^— (?P<source>[a-z][a-z0-9_-]*)?#(?P<id>[A-Za-z0-9][A-Za-z0-9_-]*)"
     r"(?: · (?P<ask>due|estimate)\?"
-    r"| · set (?P<field>due|estimate|status) (?P<value>[A-Za-z0-9_.-]+) · (?P<sig>[0-9a-f]{10}))?"
+    r"| · set (?P<field>due|estimate|status) (?P<value>[A-Za-z0-9_.-]+) · (?P<sig>[0-9a-f]{40}))?"
     r"\s*$"
 )
 
@@ -58,22 +61,36 @@ class Tag(BaseModel):
         return f"— {self.label}"
 
 
-def _sig(key: str | bytes, task_id: str, field: str, value: str, source: str | None) -> str:
-    task = f"{source}#{task_id}" if source else task_id  # unchanged with one tracker
-    msg = f"agent-pm-chat|{task}|{field}|{value}".encode()
+TTL = 72 * 3600  # like approval links
+
+
+def _mac(
+    key: str | bytes, task_id: str, field: str, value: str, source: str | None, who: str, exp: str
+) -> str:
+    task = f"{source}#{task_id}" if source else task_id
+    msg = f"agent-pm-chat-v2|{task}|{field}|{value}|{who}|{exp}".encode()
     k = key.encode() if isinstance(key, str) else key
-    return hmac.new(k, msg, hashlib.sha256).hexdigest()[:10]
+    return hmac.new(k, msg, hashlib.sha256).hexdigest()[:32]
 
 
 def proposal(
-    key: str | bytes, task_id: str, field: Field, value: str, source: str | None = None
+    key: str | bytes,
+    task_id: str,
+    field: Field,
+    value: str,
+    source: str | None = None,
+    *,
+    approver: str,
+    now: float | None = None,
 ) -> Tag:
+    """A change offered to `approver` only, valid for TTL seconds."""
+    exp = f"{int((time.time() if now is None else now) + TTL):08x}"
     return Tag(
         id=task_id,
         source=source,
         field=field,
         value=value,
-        sig=_sig(key, task_id, field, value, source),
+        sig=exp + _mac(key, task_id, field, value, source, approver, exp),
     )
 
 
@@ -86,11 +103,18 @@ def parse(text: str | None) -> Tag | None:
     return None
 
 
-def verified_patch(tag: Tag, key: str | bytes | None) -> TaskPatch | None:
-    """The change a proposal tag stands for, only if its signature is valid."""
-    if not (key and tag.field and tag.value and tag.sig):
+def verified_patch(
+    tag: Tag, key: str | bytes | None, *, approver: str, now: float | None = None
+) -> TaskPatch | None:
+    """The change a proposal tag stands for, only if it was signed for `approver`
+    and hasn't expired."""
+    if not (key and tag.field and tag.value and tag.sig and len(tag.sig) == 40):
         return None
-    if not hmac.compare_digest(tag.sig, _sig(key, tag.id, tag.field, tag.value, tag.source)):
+    exp, mac = tag.sig[:8], tag.sig[8:]
+    if int(exp, 16) < (time.time() if now is None else now):
+        return None
+    expected = _mac(key, tag.id, tag.field, tag.value, tag.source, approver, exp)
+    if not hmac.compare_digest(mac, expected):
         return None
     try:
         if tag.field == "due":

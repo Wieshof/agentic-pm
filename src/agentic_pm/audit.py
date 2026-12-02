@@ -47,6 +47,31 @@ def is_allowed(tier: RiskTier, meta: AuditMeta, *, owner_confirmed: bool = False
 
 AUDIT_MARKER = "agent-pm-audit"
 
+_configured_key: str | bytes | None = None
+
+
+def configure_signing_key(key: str | bytes | None) -> None:
+    """The key this process signs and verifies footers with. The runtime sets it from
+    its own environment, so readers never fall back to unsigned footers just because
+    the key came from somewhere other than `os.environ`."""
+    global _configured_key
+    _configured_key = key or None
+
+
+def is_agent_comment(text: str) -> bool:
+    """Written by the agent? With a key only a verified footer counts, so a person
+    can't hide a comment from the agent by pasting a footer into it."""
+    if AUDIT_MARKER not in text:
+        return False
+    return verify_audit_footer(text) if _default_key() else True
+
+
+def _default_key() -> str | bytes | None:
+    return (
+        _configured_key if _configured_key is not None else os.environ.get("AGENT_PM_SIGNING_KEY")
+    )
+
+
 AUDIT_FOOTER_PATTERN = re.compile(
     r"<!--\s*" + re.escape(AUDIT_MARKER) + r"\s+(?P<body>.+?)\s*-->",
     re.DOTALL,
@@ -59,7 +84,7 @@ def render_audit_footer(meta: AuditMeta, signing_key: str | bytes | None = None)
     # Escape angle brackets so free text (e.g. a reason containing "-->") can never
     # close the HTML comment early and smuggle visible Markdown into the ticket.
     payload = payload.replace("<", "\\u003c").replace(">", "\\u003e")
-    key = signing_key if signing_key is not None else os.environ.get("AGENT_PM_SIGNING_KEY")
+    key = signing_key if signing_key is not None else _default_key()
     if key:
         key_bytes = key.encode("utf-8") if isinstance(key, str) else key
         sig = hmac.new(key_bytes, payload.encode("utf-8"), hashlib.sha256).hexdigest()
@@ -73,7 +98,7 @@ def extract_audit_footer(
     """Extract and verify an AuditMeta from `text` if signed with `signing_key`."""
     if not text:
         return None
-    key = signing_key if signing_key is not None else os.environ.get("AGENT_PM_SIGNING_KEY")
+    key = signing_key if signing_key is not None else _default_key()
     if not key:
         return None
     key_bytes = key.encode("utf-8") if isinstance(key, str) else key
@@ -109,7 +134,7 @@ def audit_meta_in(text: str | None, signing_key: str | bytes | None = None) -> A
     footer. Without a key, signatures can't be checked and the unsigned footer is
     read as before.
     """
-    key = signing_key if signing_key is not None else os.environ.get("AGENT_PM_SIGNING_KEY")
+    key = signing_key if signing_key is not None else _default_key()
     if key:
         return extract_audit_footer(text, key)
     for match in AUDIT_FOOTER_PATTERN.finditer(text or ""):

@@ -11,7 +11,9 @@ from __future__ import annotations
 
 import asyncio
 import imaplib
+import logging
 import os
+import ssl
 from collections.abc import Callable
 from typing import Any
 
@@ -19,16 +21,23 @@ from agentic_pm.config.team import TeamConfig
 from agentic_pm.email_routing import parse_inbound
 from agentic_pm.inbound import Router
 
+log = logging.getLogger(__name__)
+
 
 class InboxConfigError(ValueError):
     pass
+
+
+def _verified_imap(host: str, port: int) -> imaplib.IMAP4_SSL:
+    # An explicit context: imaplib's default checks neither certificate nor host name.
+    return imaplib.IMAP4_SSL(host, port, ssl_context=ssl.create_default_context(), timeout=30)
 
 
 class ImapInbox:
     def __init__(
         self,
         env: dict[str, str] | None = None,
-        connect: Callable[[str, int], Any] = imaplib.IMAP4_SSL,
+        connect: Callable[[str, int], Any] | None = None,
     ) -> None:
         env = dict(os.environ) if env is None else env
         self.host = env.get("AGENT_PM_IMAP_HOST", "")
@@ -38,7 +47,7 @@ class ImapInbox:
         self.user = env.get("AGENT_PM_IMAP_USER", "")
         self.password = env.get("AGENT_PM_IMAP_PASSWORD", "")
         self.folder = env.get("AGENT_PM_IMAP_FOLDER", "INBOX")
-        self._connect = connect
+        self._connect = connect or _verified_imap
 
     def _open(self) -> Any:
         conn = self._connect(self.host, self.port)
@@ -77,7 +86,13 @@ async def poll_once(inbox: ImapInbox, router: Router, cfg: TeamConfig) -> list[s
     outcomes: list[str] = []
     done: list[bytes] = []
     for uid, raw in messages:
-        outcomes.append(await router.handle(parse_inbound(raw, cfg)))
+        try:
+            outcomes.append(await router.handle(parse_inbound(raw, cfg)))
+        except Exception:
+            # One broken mail must not block the inbox (it would be read again and
+            # every reply before it sent again on each poll): log it, mark it seen.
+            log.exception("inbound mail could not be handled; skipped")
+            outcomes.append("failed")
         done.append(uid)
     await asyncio.to_thread(inbox.mark_seen, done)
     return outcomes

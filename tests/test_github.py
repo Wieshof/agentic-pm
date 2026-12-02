@@ -49,7 +49,7 @@ def adapter(routes: dict[str, Any], seen: list[str] | None = None) -> GitHubAdap
         return httpx.Response(200, json=value)
 
     return GitHubAdapter(
-        token="t", api_url="https://gh.test", transport=httpx.MockTransport(handler)
+        token="t", api_url="https://gh.test", transport=httpx.MockTransport(handler), project=REPO
     )
 
 

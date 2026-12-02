@@ -23,7 +23,13 @@ from agentic_pm.adapters.base import (
     TrackerAdapter,
 )
 from agentic_pm.approvals import DEFAULT_TTL, ApprovalRequest, Signer, snapshot
-from agentic_pm.audit import RiskTier, audit_meta_in, classify_patch, is_allowed
+from agentic_pm.audit import (
+    RiskTier,
+    audit_meta_in,
+    classify_patch,
+    configure_signing_key,
+    is_allowed,
+)
 from agentic_pm.config.team import TeamConfig
 from agentic_pm.messages import describe_patch, render
 from agentic_pm.notify import Notifier
@@ -32,7 +38,7 @@ from agentic_pm.notify import Notifier
 class Outcome(BaseModel):
     applied: bool
     tier: RiskTier
-    status: str  # applied | pending | stale | declined | already_declined
+    status: str  # applied | pending | stale | declined | already_declined | already_applied
     task: Task | None = None
     waiting_for: list[str] = []
     message: str = ""
@@ -56,6 +62,8 @@ class Guard:
         self.notifier = notifier
         self.signer = signer
         self.ttl = ttl
+        if signer is not None:  # footers are written and read with the approvals key
+            configure_signing_key(signer.key)
 
     # ---------------------------------------------------------------- helpers
 
@@ -172,14 +180,26 @@ class Guard:
             request_id=req.request_id,
             source=req.ref.source,
         )
-        # One "no" ends the request for everyone: another approver's link must not
-        # bring it back. The decline is read from the ticket (verified footer).
-        if any(
-            (m := audit_meta_in(c.body)) is not None and m.request_id == req.request_id
-            for c in task.comments
-            if "🙅" in c.body
-        ):
-            return Outcome(applied=False, tier=tier, status="already_declined", task=task)
+        # Someone no longer on the team, or no longer this task's owner, can't decide.
+        if req.approver not in self.cfg.people or req.approver not in self._approvers(task, tier):
+            return Outcome(
+                applied=False,
+                tier=tier,
+                status="stale",
+                task=task,
+                message="You are no longer an approver for this change.",
+            )
+        # One "no" ends the request for everyone, and one "yes" is used up: a link must
+        # not bring a request back, even if the task was changed back meanwhile. Both
+        # are read from the ticket (only footers signed with our key count).
+        for c in task.comments:
+            m = audit_meta_in(c.body, self.signer.key)
+            if m is None or m.request_id != req.request_id:
+                continue
+            if "🙅" in c.body:
+                return Outcome(applied=False, tier=tier, status="already_declined", task=task)
+            if m.approved_by:
+                return Outcome(applied=False, tier=tier, status="already_applied", task=task)
         if not approve:
             change, _ = describe_patch(task, req.patch, lang)
             if self.adapter.capabilities.writes:

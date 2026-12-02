@@ -21,6 +21,7 @@ from agentic_pm.adapters.base import (
     EdgeKind,
     ReadOnlyAdapterError,
     Task,
+    TaskNotFoundError,
     TaskPatch,
     TaskRef,
     TaskStatus,
@@ -28,6 +29,7 @@ from agentic_pm.adapters.base import (
 )
 from agentic_pm.approvals import InvalidToken
 from agentic_pm.audit import RiskTier, classify_patch
+from agentic_pm.knowledge import inert
 
 
 class TrackerTools:
@@ -53,10 +55,16 @@ class TrackerTools:
         """`project` is the repo, or the source key with several trackers (ADR-0006)."""
         from agentic_pm.adapters.multi import MultiTracker
 
-        if isinstance(self.adapter, MultiTracker) and project in self.adapter.adapters:
+        if isinstance(self.adapter, MultiTracker):
+            if project not in self.adapter.adapters:
+                raise TaskNotFoundError(f"{project!r} is not a configured source")
             src = self.adapter.cfg.sources[project]
             sub = self.adapter.adapters[project]
             return TaskRef(tracker=sub.name, project=src.project, id=task_id, source=project)
+        # With a team config, only its project: the token may reach far more than that.
+        repo = self.guard.cfg.project.repo if self.guard is not None else None
+        if repo is not None and project != repo:
+            raise TaskNotFoundError(f"{project!r} is not the configured project")
         return TaskRef(tracker=self.adapter.name, project=project, id=task_id)
 
     async def get_task(self, project: str, task_id: str) -> dict[str, Any]:
@@ -64,6 +72,9 @@ class TrackerTools:
         return task.model_dump(mode="json")
 
     async def list_tasks(self, project: str, include_closed: bool = False) -> list[dict[str, Any]]:
+        repo = self.guard.cfg.project.repo if self.guard is not None else None
+        if repo is not None and project != repo:
+            raise TaskNotFoundError(f"{project!r} is not the configured project")
         tasks = await self.adapter.list_tasks(project, include_closed=include_closed)
         return [t.model_dump(mode="json", exclude={"comments", "description"}) for t in tasks]
 
@@ -77,6 +88,7 @@ class TrackerTools:
         self._require_writes()
         ref = self._ref(project, task_id)
         meta = AuditMeta(actor=actor, channel=Channel(channel), reason=reason, source=ref.source)
+        markdown = inert(markdown)  # no raw HTML or images under the agent's name
         if self.guard is not None:
             await self.guard.comment(ref, markdown, meta)
         else:

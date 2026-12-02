@@ -67,11 +67,20 @@ def parse_target(text: str) -> Target | None:
     return Target(source=m.group("source"), kind=kind, name=m.group("name").strip())
 
 
+MAX_BLOCK = 4096
+
+
 def block_fields(text: str | None) -> dict[str, object]:
     """The agent-pm block of a task text as a mapping ({} if there is none or it's broken)."""
     for m in _BLOCK.finditer(text or ""):
+        raw = m.group(1)
+        if len(raw) > MAX_BLOCK:
+            continue  # ticket text is untrusted: a few lines are plenty
         try:
-            data = yaml.safe_load(m.group(1))
+            # No aliases: `&a [*a, *a, …]` nests into something huge from a few bytes.
+            if any(isinstance(e, yaml.AliasEvent) for e in yaml.parse(raw, Loader=yaml.SafeLoader)):
+                continue
+            data = yaml.safe_load(raw)
         except yaml.YAMLError:
             continue
         if isinstance(data, dict):

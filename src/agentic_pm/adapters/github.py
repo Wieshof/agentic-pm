@@ -62,6 +62,7 @@ _STATUS_LABELS: dict[str, TaskStatus] = {
 }
 _NEXT_LINK = re.compile(r'<([^>]+)>;\s*rel="next"')
 _REPO_FROM_URL = re.compile(r"/repos/([^/]+/[^/]+)$")
+_SAFE_PART = re.compile(r"[A-Za-z0-9_.-]+")
 
 
 def _ts(value: str | None) -> datetime | None:
@@ -72,9 +73,13 @@ class GitHubError(RuntimeError):
     pass
 
 
+class InvalidReferenceError(TaskNotFoundError, ValueError):
+    """A reference that can't name a GitHub issue; no request is sent."""
+
+
 def verify_signature(secret: str, body: bytes, signature_header: str | None) -> bool:
     """Check the `X-Hub-Signature-256` header of a webhook delivery."""
-    if not signature_header or not signature_header.startswith("sha256="):
+    if not secret or not signature_header or not signature_header.startswith("sha256="):
         return False
     expected = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
     return hmac.compare_digest(f"sha256={expected}", signature_header)
@@ -91,7 +96,15 @@ class GitHubAdapter:
         gate: WebhookGate | None = None,
         allow_writes: bool = False,
         signing_key: str | bytes | None = None,
+        project: str | None = None,
+        max_pages: int = 1000,
     ) -> None:
+        if project is not None:
+            self._project_path(project)
+        if max_pages < 1:
+            raise ValueError("max_pages must be positive")
+        self.project = project  # webhooks are only accepted for this repository
+        self.max_pages = max_pages
         # Writes are opt-in per project (`project.allow_writes`); Phase 1 behaviour otherwise.
         self.capabilities = load_catalog()["github"].capabilities(writes=allow_writes)
         self.signing_key = (
@@ -111,6 +124,7 @@ class GitHubAdapter:
         self._client = httpx.AsyncClient(
             base_url=api_url.rstrip("/"), headers=headers, timeout=30.0, transport=transport
         )
+        self._origin = httpx.URL(api_url)
         self._handlers: list[EventHandler] = []
         self.last_decision: Decision | None = None
 
@@ -146,15 +160,41 @@ class GitHubAdapter:
         items: list[Any] = []
         next_url: str | None = url
         first = True
-        while next_url:
-            resp = await self._get(next_url, params if first else None)
+        for _ in range(self.max_pages):
+            resp = await self._get(next_url or url, params if first else None)
             first = False
             items.extend(resp.json())
             m = _NEXT_LINK.search(resp.headers.get("link", ""))
-            next_url = m.group(1) if m else None
-        return items
+            if not m:
+                return items
+            nxt = httpx.URL(m.group(1))
+            # The token goes with every request: only ever follow links to the same API.
+            if (nxt.scheme, nxt.host, nxt.port) != (
+                self._origin.scheme,
+                self._origin.host,
+                self._origin.port,
+            ):
+                raise GitHubError(f"GitHub pagination link leaves {self._origin.host}; refused")
+            next_url = m.group(1)
+        raise GitHubError(f"GitHub pagination exceeded {self.max_pages} pages for {url}")
 
     # ------------------------------------------------------------- mapping
+
+    @staticmethod
+    def _project_path(project: str) -> str:
+        parts = project.split("/")
+        if len(parts) != 2 or any(
+            not _SAFE_PART.fullmatch(part) or part in (".", "..") for part in parts
+        ):
+            raise InvalidReferenceError("GitHub project must be owner/repository")
+        return project
+
+    @classmethod
+    def _issue_path(cls, ref: TaskRef) -> str:
+        project = cls._project_path(ref.project)
+        if not re.fullmatch(r"[0-9]+", ref.id) or int(ref.id) < 1:
+            raise InvalidReferenceError("GitHub issue number must be a positive integer")
+        return f"/repos/{project}/issues/{ref.id}"
 
     def _ref(self, project: str, number: int | str) -> TaskRef:
         return TaskRef(tracker=self.name, project=project, id=str(number))
@@ -205,20 +245,20 @@ class GitHubAdapter:
     # ------------------------------------------------------------ protocol
 
     async def get_task(self, ref: TaskRef) -> Task:
-        base = f"/repos/{ref.project}/issues/{ref.id}"
+        base = self._issue_path(ref)
         issue = (await self._get(base)).json()
         comments = await self._get_all(f"{base}/comments") if issue.get("comments") else []
         return self._to_task(ref.project, issue, comments)
 
     async def list_tasks(self, project: str, *, include_closed: bool = False) -> list[Task]:
         issues = await self._get_all(
-            f"/repos/{project}/issues",
+            f"/repos/{self._project_path(project)}/issues",
             {"state": "all" if include_closed else "open", "per_page": 100},
         )
         return [self._to_task(project, i, []) for i in issues if "pull_request" not in i]
 
     async def list_dependencies(self, ref: TaskRef) -> list[Edge]:
-        base = f"/repos/{ref.project}/issues/{ref.id}"
+        base = self._issue_path(ref)
         issue = (await self._get(base)).json()
         edges: list[Edge] = []
         deps = issue.get("issue_dependencies_summary") or {}
@@ -244,7 +284,7 @@ class GitHubAdapter:
 
     async def add_comment(self, ref: TaskRef, markdown: str, meta: AuditMeta) -> None:
         body = f"{markdown}\n\n{render_audit_footer(meta, signing_key=self.signing_key)}"
-        await self._send("POST", f"/repos/{ref.project}/issues/{ref.id}/comments", {"body": body})
+        await self._send("POST", f"{self._issue_path(ref)}/comments", {"body": body})
 
     async def update_fields(self, ref: TaskRef, patch: TaskPatch, meta: AuditMeta) -> Task:
         """Apply a patch in one PATCH request, then leave an audited comment.
@@ -257,7 +297,7 @@ class GitHubAdapter:
             raise ReadOnlyAdapterError(
                 "writes are disabled for this project (set project.allow_writes: true)"
             )
-        base = f"/repos/{ref.project}/issues/{ref.id}"
+        base = self._issue_path(ref)
         issue = (await self._get(base)).json()
         before = self._to_task(ref.project, issue, [])
         labels = [lbl["name"] if isinstance(lbl, dict) else str(lbl) for lbl in issue["labels"]]
@@ -326,6 +366,8 @@ class GitHubAdapter:
         repo = (payload.get("repository") or {}).get("full_name")
         if not issue or not repo or "pull_request" in issue:
             return None
+        if self.project is None or repo.casefold() != self.project.casefold():
+            return None  # a shared secret must not let another repository in
         action = payload.get("action", "")
         if event == "issues":
             kind = {

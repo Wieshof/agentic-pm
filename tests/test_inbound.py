@@ -124,10 +124,13 @@ def test_addresses_and_message_ids_roundtrip() -> None:
         task_address("pm@acme.test", TaskRef(tracker="jira", project="APP", id="APP-7"))
         == "pm+APP-7@acme.test"
     )
-    mid = make_message_id(TaskRef(tracker="github", project="acme/my.app", id="12"), "pm@acme.test")
-    assert ref_from_message_ids(f"<other@x> {mid}") == TaskRef(
-        tracker="github", project="acme/my.app", id="12"
-    )
+    mid = make_message_id(ref(), "pm@acme.test")
+    assert ref_from_message_ids(f"<other@x> {mid}", cfg()) == ref()
+    # A Message-ID is the sender's to write: only the configured project counts.
+    elsewhere = TaskRef(tracker="github", project="acme/my.app", id="12")
+    assert ref_from_message_ids(make_message_id(elsewhere, "pm@acme.test"), cfg()) is None
+    sneaky = "<agent-pm.github.acme%2Fapp%2F..%2Fother.12.1a2b3c4d@acme.test>"
+    assert ref_from_message_ids(sneaky, cfg()) is None
 
 
 def test_parse_inbound_plus_address_and_quotes() -> None:
@@ -266,7 +269,7 @@ def test_email_notifier_sets_routing_headers() -> None:
     )
     assert msg is not None
     assert msg["Reply-To"] == "pm+12@acme.test" and msg["From"] == "pm@acme.test"
-    assert ref_from_message_ids(str(msg["Message-ID"])) == ref()
+    assert ref_from_message_ids(str(msg["Message-ID"]), cfg()) == ref()
     assert msg["In-Reply-To"] == "<x@y>"
 
 

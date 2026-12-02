@@ -97,7 +97,11 @@ def test_memory_is_bounded(clock: Clock) -> None:
 
 
 async def test_github_webhook_uses_gate(clock: Clock) -> None:
-    a = GitHubAdapter(token=None, gate=WebhookGate(agent_accounts=["agent-pm-bot"], clock=clock))
+    a = GitHubAdapter(
+        token=None,
+        gate=WebhookGate(agent_accounts=["agent-pm-bot"], clock=clock),
+        project="acme/app",
+    )
     got: list[Any] = []
 
     async def h(e: Any) -> None:

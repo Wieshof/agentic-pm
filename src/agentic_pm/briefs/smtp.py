@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import smtplib
+import ssl
 from email.message import EmailMessage
 
 
@@ -29,7 +30,8 @@ def send(msg: EmailMessage, env: dict[str, str] | None = None) -> None:
     port = int(env.get("AGENT_PM_SMTP_PORT", "587"))
     with smtplib.SMTP(host, port, timeout=30) as smtp:
         if env.get("AGENT_PM_SMTP_STARTTLS", "1") != "0":
-            smtp.starttls()
+            # An explicit context: smtplib's default checks neither certificate nor host.
+            smtp.starttls(context=ssl.create_default_context())
         if user := env.get("AGENT_PM_SMTP_USER"):
             smtp.login(user, env.get("AGENT_PM_SMTP_PASSWORD", ""))
         smtp.send_message(msg)

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import re
+import warnings
 from datetime import date, datetime
 from typing import Any
 
@@ -41,8 +42,15 @@ _WP_ID = re.compile(r"/work_packages/(\d+)$")
 _DURATION = re.compile(r"^P(?:(\d+(?:\.\d+)?)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?)?$")
 
 
+MAX_PAGES = 1000
+
+
 class OpenProjectError(RuntimeError):
     pass
+
+
+class InvalidReferenceError(TaskNotFoundError, ValueError):
+    """A reference that can't name an OpenProject work package; no request is sent."""
 
 
 def parse_duration_hours(value: str | None) -> float | None:
@@ -88,6 +96,9 @@ class OpenProjectAdapter:
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
+        url = httpx.URL(self.base_url)
+        if api_key and url.scheme == "http" and url.host not in ("localhost", "127.0.0.1", "::1"):
+            warnings.warn("OpenProject API key will be sent over unencrypted HTTP", stacklevel=2)
         auth = httpx.BasicAuth("apikey", api_key) if api_key else None
         self._client = httpx.AsyncClient(
             base_url=f"{self.base_url}/api/v3",
@@ -131,16 +142,28 @@ class OpenProjectAdapter:
             ),
         )
 
+    @staticmethod
+    def _wp_path(ref: TaskRef) -> str:
+        if not re.fullmatch(r"[0-9]+", ref.id) or int(ref.id) < 1:
+            raise InvalidReferenceError("OpenProject work package ID must be a positive integer")
+        return f"/work_packages/{ref.id}"
+
+    @staticmethod
+    def _project_path(project: str) -> str:
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,99}", project):
+            raise InvalidReferenceError("OpenProject project must be an identifier or ID")
+        return f"/projects/{project}"
+
     async def get_task(self, ref: TaskRef) -> Task:
-        return self._to_task(ref.project, await self._get(f"/work_packages/{ref.id}"))
+        return self._to_task(ref.project, await self._get(self._wp_path(ref)))
 
     async def list_tasks(self, project: str, *, include_closed: bool = False) -> list[Task]:
         filters = [] if include_closed else [{"status": {"operator": "o", "values": []}}]
         tasks: list[Task] = []
         offset = 1
-        while True:
+        for _ in range(MAX_PAGES):
             page = await self._get(
-                f"/projects/{project}/work_packages",
+                f"{self._project_path(project)}/work_packages",
                 {"filters": json.dumps(filters), "pageSize": 100, "offset": offset},
             )
             elements = (page.get("_embedded") or {}).get("elements") or []
@@ -148,12 +171,13 @@ class OpenProjectAdapter:
             if not elements or len(tasks) >= int(page.get("total", 0)):
                 return tasks
             offset += 1
+        raise OpenProjectError(f"OpenProject pagination exceeded {MAX_PAGES} pages")
 
     async def list_dependencies(self, ref: TaskRef) -> list[Edge]:
         def r(i: str) -> TaskRef:
             return TaskRef(tracker=self.name, project=ref.project, id=i)
 
-        wp = await self._get(f"/work_packages/{ref.id}")
+        wp = await self._get(self._wp_path(ref))
         links = wp.get("_links") or {}
         edges: list[Edge] = []
         if parent := _wp_id((links.get("parent") or {}).get("href")):
@@ -162,7 +186,7 @@ class OpenProjectAdapter:
             if cid := _wp_id(child.get("href")):
                 edges.append(Edge(source=ref, target=r(cid), kind=EdgeKind.PARENT_OF))
 
-        relations = await self._get(f"/work_packages/{ref.id}/relations")
+        relations = await self._get(f"{self._wp_path(ref)}/relations")
         for rel in (relations.get("_embedded") or {}).get("elements") or []:
             rl = rel.get("_links") or {}
             frm = _wp_id((rl.get("from") or {}).get("href"))

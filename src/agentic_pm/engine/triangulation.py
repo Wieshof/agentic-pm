@@ -21,7 +21,7 @@ from pydantic import BaseModel
 
 from agentic_pm import i18n
 from agentic_pm.adapters.base import CLOSED_STATUSES, Task, TaskStatus
-from agentic_pm.audit import AUDIT_MARKER
+from agentic_pm.audit import is_agent_comment
 
 ClaimKind = Literal["done", "blocked", "started"]
 EVIDENCE_MAX = 80
@@ -107,7 +107,7 @@ def comment_conflicts(tasks: list[Task], now: datetime, window_hours: int = 24) 
     out: list[Conflict] = []
     since = now - timedelta(hours=window_hours)
     for task in tasks:
-        human = [c for c in task.comments if AUDIT_MARKER not in c.body]
+        human = [c for c in task.comments if not is_agent_comment(c.body)]
         if not human:
             continue
         last = max(human, key=lambda c: c.created_at)

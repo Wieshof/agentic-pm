@@ -17,7 +17,7 @@ Warum zuerst Matrix und Signal und nicht WhatsApp, steht in [ADR-0005](../adr/00
 | „ja“ auf diese Frage | Die Änderung wird gemacht, wenn die Aufgabe Dir gehört. Sonst bekommt die zuständige Person eine normale Freigabeanfrage. |
 | „#12 ist erledigt“, während #12 noch offen ist | Siehe [Triangulation](#triangulation-wenn-es-nicht-zusammenpasst) unten |
 
-Nachrichten von Personen, die nicht in `team.yaml` stehen, werden ignoriert. Eine Matrix-Einladung von Unbekannten nimmt der Agent nie an.
+Nachrichten von Personen, die nicht in `team.yaml` stehen, werden ignoriert. Eine Matrix-Einladung von Unbekannten nimmt der Agent nie an, und er tritt nur Direktchats bei, nie Gruppenräumen. So liest dort niemand sonst Details zu Aufgaben mit.
 
 ## Briefings im Chat
 

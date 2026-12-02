@@ -105,8 +105,8 @@ class EmailNotifier:
         else:
             msg["Message-ID"] = make_msgid(domain=(agent or self.sender).rsplit("@", 1)[-1])
         if in_reply_to:
-            msg["In-Reply-To"] = in_reply_to
-            msg["References"] = in_reply_to
+            msg["In-Reply-To"] = header_safe(in_reply_to)  # from the sender's own mail
+            msg["References"] = header_safe(in_reply_to)
         msg.set_content(text)
         return msg
 

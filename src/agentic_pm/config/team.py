@@ -452,6 +452,17 @@ class TeamConfig(_Strict):
             return None
         return TaskRef(tracker=self.project.tracker, project=self.project.repo, id=task_id)
 
+    def known_ref(self, tracker: str, project: str, task_id: str) -> TaskRef | None:
+        """A reference only if `tracker` + `project` is one this team configured."""
+        if self.multi:
+            for key, src in self.sources.items():
+                if src.tracker == tracker and src.project == project:
+                    return self.ref(task_id, key)
+            return None
+        if tracker == self.project.tracker and project == self.project.repo:
+            return self.ref(task_id)
+        return None
+
     def tracker_of(self, source: str | None = None) -> str:
         src = self.source_of(source)
         return src.tracker if src else self.project.tracker or ""

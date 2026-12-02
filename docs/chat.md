@@ -17,7 +17,7 @@ Why Matrix and Signal first, and not WhatsApp: see [ADR-0005](adr/0005-chat-chan
 | "yes" / "ja" to that question | The change is made, if they own the task. Otherwise the owner gets a normal approval request. |
 | "#12 is done" while #12 is still open | See [Triangulation](#triangulation-when-the-story-doesnt-add-up) below |
 
-Messages from people who aren't in `team.yaml` are ignored. A Matrix invite from a stranger is never accepted.
+Messages from people who aren't in `team.yaml` are ignored. A Matrix invite from a stranger is never accepted, and the agent only joins direct chats, never group rooms, so nobody else reads task details there.
 
 ## Briefs in chat
 

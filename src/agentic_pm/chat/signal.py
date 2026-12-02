@@ -20,6 +20,8 @@ import httpx
 
 from agentic_pm.chat.base import ChatEvent
 
+MAX_AUDIO = 25 * 1024 * 1024
+
 
 class SignalError(RuntimeError):
     pass
@@ -88,6 +90,8 @@ class SignalTransport:
 
     async def fetch_audio(self, event: ChatEvent, audio_id: str) -> bytes:
         r = await self._call("GET", f"/v1/attachments/{quote(audio_id, safe='')}")
+        if len(r.content) > MAX_AUDIO:  # signal-cli is local; it caps attachments itself
+            raise SignalError("voice note is too large")
         return r.content
 
     async def ack(self, event: ChatEvent) -> None:

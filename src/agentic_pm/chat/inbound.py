@@ -62,7 +62,10 @@ class ChatRouter:
         self.transcriber = transcriber
         self.today = today
 
-    def _ref(self, task_id: str, source: str | None = None) -> TaskRef | None:
+    def _ref(self, handle: str, task_id: str, source: str | None = None) -> TaskRef | None:
+        """Only tasks of sources this person belongs to (ADR-0006); others read as unknown."""
+        if not self.cfg.belongs(handle, source):
+            return None
         return self.cfg.ref(task_id, source)
 
     async def _say(
@@ -107,12 +110,12 @@ class ChatRouter:
             if asked is not None:
                 return asked
 
-        ref = self._ref(tag.id, tag.source) if tag is not None else None
+        ref = self._ref(handle, tag.id, tag.source) if tag is not None else None
         if ref is None:
             ids = {(m.group(1), m.group(2)) for m in _MENTION.finditer(text)}
             if len(ids) == 1:
                 source, task_id = ids.pop()
-                ref = self._ref(task_id, source)
+                ref = self._ref(handle, task_id, source)
             if ref is not None:
                 short = await self._short_answer(transport, evt, handle, ref, text)
                 if short is not None:
@@ -136,14 +139,14 @@ class ChatRouter:
         if answer is None:
             return None  # not a yes/no: treat it as a normal message
         signer = self.guard.signer
-        patch = tags.verified_patch(tag, signer.key if signer else None)
+        patch = tags.verified_patch(tag, signer.key if signer else None, approver=handle)
         if patch is None:
             await self._say(transport, evt, handle, "confirm_unverified", id=tag.id)
             return "confirm_unverified"
         if not answer:
             await self._say(transport, evt, handle, "confirm_declined", id=tag.id)
             return "confirm_declined"
-        ref = self._ref(tag.id, tag.source)
+        ref = self._ref(handle, tag.id, tag.source)
         try:
             if ref is None:
                 raise TaskNotFoundError(tag.label)
@@ -202,7 +205,7 @@ class ChatRouter:
         if signer is None or not self.guard.adapter.capabilities.writes:
             return None  # can't propose a change: keep the answer as a note
         lang = self.cfg.language_of(handle)
-        ref = self._ref(tag.id, tag.source)
+        ref = self._ref(handle, tag.id, tag.source)
         if ref is None:
             return None
         try:
@@ -212,10 +215,14 @@ class ChatRouter:
         common = {"id": task.ref.id, "title": task.title}
         if tag.ask == "due" and (d := parse_date(text, self.today())):
             question = render(lang, "confirm_due", date=friendly_date(d, lang), **common)
-            proposal = tags.proposal(signer.key, task.ref.id, "due", d.isoformat(), task.ref.source)
+            proposal = tags.proposal(
+                signer.key, task.ref.id, "due", d.isoformat(), task.ref.source, approver=handle
+            )
         elif tag.ask == "estimate" and (h := parse_estimate(text)):
             question = render(lang, "confirm_estimate", hours=format_hours(h), **common)
-            proposal = tags.proposal(signer.key, task.ref.id, "estimate", f"{h:g}", task.ref.source)
+            proposal = tags.proposal(
+                signer.key, task.ref.id, "estimate", f"{h:g}", task.ref.source, approver=handle
+            )
         else:
             return None
         await transport.reply(evt, f"{question}\n\n{proposal.render()}")

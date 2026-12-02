@@ -86,6 +86,7 @@ class MultiTracker:
             if k in adapters
         }
         self._titles: dict[str, set[str]] = {k: set() for k in self.adapters}
+        self._titles_loaded: set[str] = set()
         self._blocked: set[tuple[str, str]] = set()
         self._groups: dict[str, list[Task]] = {}
 
@@ -218,12 +219,29 @@ class MultiTracker:
                 )
         return key
 
+    async def _load_titles(self, ref: TaskRef) -> None:
+        """Know every other source's open titles before writing, not only those read so far."""
+        key, _ = self._adapter(ref)
+        for other, adapter in self.adapters.items():
+            if other == key or other in self._titles_loaded:
+                continue
+            if not (self.cfg.is_strict(key) or self.cfg.is_strict(other)):
+                continue
+            for task in await adapter.list_tasks(self.cfg.sources[other].project):
+                self._task(task, other)
+            self._titles_loaded.add(other)
+
     async def add_comment(self, ref: TaskRef, markdown: str, meta: AuditMeta) -> None:
-        key = self.guard(ref, markdown, meta)
+        await self._load_titles(ref)
+        key = self.guard(ref, f"{markdown}\n{meta.reason}", meta)
         await self.adapters[key].add_comment(ref.bare(), markdown, meta)
 
     async def update_fields(self, ref: TaskRef, patch: TaskPatch, meta: AuditMeta) -> Task:
-        key = self.guard(ref, " ".join(patch.add_labels + patch.remove_labels), meta)
+        await self._load_titles(ref)
+        # The reason is written onto the ticket too, so it is checked like the rest.
+        key = self.guard(
+            ref, " ".join([*patch.add_labels, *patch.remove_labels, meta.reason]), meta
+        )
         return self._task(await self.adapters[key].update_fields(ref.bare(), patch, meta), key)
 
     def subscribe(self, handler: EventHandler) -> Unsubscribe:

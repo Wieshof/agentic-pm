@@ -282,6 +282,7 @@ texts:
     pending: Danke! Dafür braucht es noch ein weiteres OK.
     declined: Alles klar, es wurde nichts geändert. Danke fürs Entscheiden, {name}!
     already_declined: Das wurde schon abgelehnt. Es gibt nichts weiter zu tun. 👍
+    already_applied: Das wurde schon freigegeben und übernommen. Es gibt nichts weiter zu tun. 👍
     stale: Die Aufgabe hat sich seit dem Vorschlag geändert oder ist schon erledigt. Es wurde nichts übernommen; ich frage neu, falls es noch nötig ist.
     expired: Dieser Link ist abgelaufen. Falls die Änderung noch nötig ist, frage ich neu.
     invalid: Dieser Link ist ungültig. Bitte nimm den Link aus der neuesten Mail.

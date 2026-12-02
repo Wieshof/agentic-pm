@@ -28,6 +28,7 @@ from zoneinfo import ZoneInfo
 from agentic_pm.actions import Guard
 from agentic_pm.adapters.base import AuditMeta, Channel, ReadOnlyAdapterError, TrackerAdapter
 from agentic_pm.approvals import Signer
+from agentic_pm.audit import configure_signing_key
 from agentic_pm.briefs.digest import end_of_day, weekly_digest
 from agentic_pm.briefs.morning import build_email, collect, render_text
 from agentic_pm.cadence import Job, run_scheduler
@@ -162,7 +163,12 @@ class Runtime:
                     tracker=tracker_name(self.cfg.tracker_of(c.task.ref.source)),
                 )
                 tag = tags.proposal(
-                    signer.key, c.task.ref.id, "status", c.proposed.value, c.task.ref.source
+                    signer.key,
+                    c.task.ref.id,
+                    "status",
+                    c.proposed.value,
+                    c.task.ref.source,
+                    approver=handle,
                 )
                 await self.notifier.notify(handle, "", f"{text}\n\n{tag.render()}", channel=ch)
         await self._record_asked(due)
@@ -396,6 +402,7 @@ def build_runtime(
             by_channel[t.name] = ChatNotifier(cfg, t)
         notifier = MultiNotifier(cfg, by_channel)
     signer = Signer(env["AGENT_PM_SIGNING_KEY"]) if env.get("AGENT_PM_SIGNING_KEY") else None
+    configure_signing_key(signer.key if signer else None)
     guard = Guard(cfg, adapter, notifier, signer)
     provider = None
     if use_llm:

@@ -77,9 +77,14 @@ def ref_from_address(address: str, cfg: TeamConfig) -> TaskRef | None:
     return cfg.ref(task_id, source or None)
 
 
-def ref_from_message_ids(header: str) -> TaskRef | None:
+def ref_from_message_ids(header: str, cfg: TeamConfig) -> TaskRef | None:
+    """The task an agent Message-ID names, but only in a project this team configured:
+    the header comes from the sender, so it must never point the agent anywhere else."""
     for m in _MSGID.finditer(header or ""):
-        return TaskRef(tracker=m.group(1), project=unquote(m.group(2)), id=m.group(3))
+        if _SAFE_ID.match(m.group(3)):
+            ref = cfg.known_ref(m.group(1), unquote(m.group(2)), m.group(3))
+            if ref is not None:
+                return ref
     return None
 
 
@@ -126,14 +131,16 @@ def sender_verified(msg: EmailMessage, sender: str, authserv_id: str) -> bool:
     from_domain = sender.rsplit("@", 1)[1]
     for header in msg.get_all("Authentication-Results", []):
         value = " ".join(str(header).split())
-        authserv = value.split(";", 1)[0].strip().split()[0].lower() if value else ""
-        if authserv != authserv_id.lower():
+        first = value.split(";", 1)[0].split()
+        if not first or first[0].lower() != authserv_id.lower():
             continue
-        for method, result, props in _AUTH_RESULT.findall(value):
+        results = _AUTH_RESULT.findall(value)
+        dmarc = [r.lower() for m, r, _ in results if m.lower() == "dmarc"]
+        if dmarc:  # the domain's own policy decides when the server checked it
+            return all(r == "pass" for r in dmarc)
+        for _method, result, props in results:
             if result.lower() != "pass":
                 continue
-            if method.lower() == "dmarc":
-                return True
             for _, dom in _AUTH_PROP.findall(props):
                 if _aligned(dom, from_domain):
                     return True
@@ -155,14 +162,17 @@ class InboundMessage(BaseModel):
 
 def parse_inbound(raw: bytes, cfg: TeamConfig) -> InboundMessage:
     msg: EmailMessage = BytesParser(policy=policy.default).parsebytes(raw)
-    sender = parseaddr(str(msg.get("From", "")))[1].lower()
+    froms = msg.get_all("From", [])
+    # Exactly one From with one address; anything else can't name a sender safely.
+    addrs = getaddresses([str(v) for v in froms])
+    sender = addrs[0][1].lower() if len(froms) == 1 and len(addrs) == 1 else ""
     ref: TaskRef | None = None
     for header in ("To", "Cc", "Delivered-To", "X-Original-To"):
         for _, addr in getaddresses([str(v) for v in msg.get_all(header, [])]):
             ref = ref or ref_from_address(addr, cfg)
     if ref is None:
         ids = " ".join(str(msg.get(h, "")) for h in ("In-Reply-To", "References"))
-        ref = ref_from_message_ids(ids)
+        ref = ref_from_message_ids(ids, cfg)
     if ref is None:  # "#142" (or "eng#142") in the subject as a last resort
         m = re.search(
             r"(?<![\w#-])([a-z][a-z0-9_-]*)?#([A-Za-z0-9_-]+)", str(msg.get("Subject", ""))

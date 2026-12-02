@@ -123,6 +123,7 @@ async def test_tools_enforce_permission_tiers() -> None:
 async def test_tools_with_guard_and_cryptographic_approval() -> None:
     example = Path(__file__).parents[1] / ".agent-pm" / "team.example.yaml"
     cfg = load_team_config(example)
+    cfg = cfg.model_copy(update={"project": cfg.project.model_copy(update={"repo": "demo/app"})})
     tracker = demo_tracker()
     notifier = RecordingNotifier()
     signer = Signer("k" * 32)
@@ -162,7 +163,7 @@ async def test_tools_with_guard_and_cryptographic_approval() -> None:
     replay = await tools.update_fields(
         "demo/app", "1", {"due": "2026-12-03"}, **args, approval_token=token
     )
-    assert not replay["applied"] and replay["status"] == "stale"
+    assert not replay["applied"] and replay["status"] == "already_applied"
 
 
 async def test_tools_respects_readonly_adapter() -> None:

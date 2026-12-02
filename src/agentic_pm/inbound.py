@@ -98,7 +98,9 @@ class Router:
             return "ignored_unverified_sender"  # don't post in someone's name on a forged mail
         handle = msg.handle
         unknown = "ack_unknown_task" if msg.channel is Channel.EMAIL else "chat_unknown_task"
-        if msg.ref is None:
+        if msg.ref is None or not self.cfg.belongs(handle, msg.ref.source):
+            # A source the person isn't part of reads exactly like an unknown task,
+            # so a reply never confirms that a strict source's task even exists.
             await self._reply(handle, msg, None, unknown)
             return "asked_for_task"
         try:
@@ -126,7 +128,9 @@ class Router:
         ok = analysis is not None and not problems
         url = task.url or f"#{task.ref.id}"
         try:
-            if ok and analysis is not None and analysis.kind == "other":
+            # "Thanks!" isn't worth a ticket comment. Longer messages are kept as a note
+            # whatever the model says, so a crafted task title can't make updates vanish.
+            if ok and analysis is not None and analysis.kind == "other" and _brief(msg.text):
                 return "ignored_other"
             if ok and analysis is not None and analysis.kind == "solution":
                 md = render_howto(
@@ -199,7 +203,12 @@ class Router:
         approvers = self.guard._approvers(task, RiskTier.MEDIUM)
         if msg.channel in CHAT_CHANNELS and handle in approvers:
             tag = tags.proposal(
-                signer.key, task.ref.id, "status", found.proposed.value, task.ref.source
+                signer.key,
+                task.ref.id,
+                "status",
+                found.proposed.value,
+                task.ref.source,
+                approver=handle,
             )
             text = render(lang, "confirm_status_self", evidence=found.claim.evidence, **common)
             await self.notifier.notify(
@@ -218,6 +227,10 @@ class Router:
         names = ", ".join(self.cfg.display_name(h) for h in outcome.waiting_for or [])
         await self._reply(handle, msg, msg.ref, "status_check_asked", names=names, **common)
         return "status_check_requested"
+
+
+def _brief(text: str) -> bool:
+    return len(text.split()) <= 8
 
 
 class HowToLoop:
@@ -240,7 +253,8 @@ class HowToLoop:
         for c in task.comments:
             if any(m in c.body for m in HOWTO_MARKERS):
                 return []
-            if (meta := audit_meta_in(c.body)) is not None and meta.reason == HOWTO_REQUEST:
+            key = self.guard.signer.key if self.guard.signer else None
+            if (meta := audit_meta_in(c.body, key)) is not None and meta.reason == HOWTO_REQUEST:
                 return []
         handles = [
             h

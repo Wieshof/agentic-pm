@@ -78,7 +78,7 @@ async def test_medium_goes_to_owner_and_applies_after_ok(env: Any) -> None:
     assert done.applied and done.task is not None and done.task.due == new_due
     assert '"approved_by": "sam"' in done.task.comments[-1].body
     again = await guard.decide(token_from(msg.text), approve=True)
-    assert again.status == "stale"  # replay is harmless
+    assert again.status == "already_applied"  # replay is harmless
 
 
 async def test_medium_owner_confirmed_applies_if_actor_is_owner(env: Any) -> None:

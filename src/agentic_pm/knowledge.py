@@ -147,7 +147,9 @@ def render_howto(
     t = _t(ticket_language)
     lines = [t["title"]]
     for key in ("problem", "root_cause", "fix", "verification"):
-        value = inert(getattr(a, key).strip())  # model output derived from untrusted text
+        # Model output derived from untrusted text: one line each, so it can't add
+        # headings, blocks or lines of its own to the ticket.
+        value = inert(" ".join(getattr(a, key).split()))
         if value:
             lines.append(f"- **{t[key]}:** {value}")
     lang_note = ""

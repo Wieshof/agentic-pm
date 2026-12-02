@@ -42,6 +42,9 @@ _FILTER = json.dumps(
 _MXC = re.compile(r"^mxc://[A-Za-z0-9.:-]+/[A-Za-z0-9_-]+$")
 
 
+MAX_AUDIO = 25 * 1024 * 1024  # minutes of speech; anything larger isn't a voice note
+
+
 class MatrixError(RuntimeError):
     pass
 
@@ -152,15 +155,18 @@ class MatrixTransport:
         return events
 
     async def _maybe_join(self, room_id: str, room: dict[str, Any]) -> None:
-        inviter = next(
+        invite: dict[str, Any] = next(
             (
-                e.get("sender", "")
+                e
                 for e in room.get("invite_state", {}).get("events", [])
                 if e.get("type") == "m.room.member" and e.get("state_key") == self.user_id
             ),
-            "",
+            {},
         )
-        if inviter.lower() in self.allowed:
+        inviter = str(invite.get("sender", ""))
+        # Direct chats only: in a shared room others would read task details and tags.
+        direct = (invite.get("content") or {}).get("is_direct") is True
+        if direct and inviter.lower() in self.allowed:
             await self._call("POST", f"/_matrix/client/v3/join/{_q(room_id)}", json_body={})
             self._dm.setdefault(inviter, room_id)
 
@@ -211,11 +217,17 @@ class MatrixTransport:
             f"/_matrix/media/v3/download/{server_media}",  # older homeservers
         ):
             try:
-                r = await self._client.get(path)
+                async with self._client.stream("GET", path) as r:
+                    if r.status_code >= 400:
+                        continue
+                    data = bytearray()
+                    async for chunk in r.aiter_bytes():
+                        data += chunk
+                        if len(data) > MAX_AUDIO:
+                            raise MatrixError("voice note is too large")
+                    return bytes(data)
             except httpx.HTTPError as e:
                 raise MatrixError(f"Matrix media download failed: {e}") from e
-            if r.status_code < 400:
-                return r.content
         raise MatrixError("Matrix media download failed")
 
     async def _mark_read(self, room_id: str, event_id: str) -> None:

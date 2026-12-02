@@ -155,14 +155,19 @@ def evt(text: str = "", sender: str = "+436601111111", **kw: Any) -> ChatEvent:
 def test_tags_round_trip_and_signature() -> None:
     assert tags.parse("Hi\n\n— #12") == tags.Tag(id="12")
     assert tags.parse("Q?\n— #P-7 · due?") == tags.Tag(id="P-7", ask="due")
-    p = tags.proposal(KEY, "12", "status", "done")
+    p = tags.proposal(KEY, "12", "status", "done", approver="sam", now=1000)
     parsed = tags.parse(f"Should I?\n\n{p.render()}")
     assert parsed == p
-    assert tags.verified_patch(p, KEY) is not None
-    assert tags.verified_patch(p, "other-key") is None  # forged with another key
+    assert tags.verified_patch(p, KEY, approver="sam", now=1000) is not None
+    assert tags.verified_patch(p, "other-key", approver="sam", now=1000) is None  # other key
     forged = p.model_copy(update={"value": "closed"})  # same sig, other value
-    assert tags.verified_patch(forged, KEY) is None
-    assert tags.verified_patch(p, None) is None
+    assert tags.verified_patch(forged, KEY, approver="sam", now=1000) is None
+    assert tags.verified_patch(p, None, approver="sam", now=1000) is None
+    # Bound to the person it was offered to, and to its expiry (72 h)
+    assert tags.verified_patch(p, KEY, approver="kim", now=1000) is None
+    assert tags.verified_patch(p, KEY, approver="sam", now=1000 + tags.TTL + 1) is None
+    later = p.model_copy(update={"sig": "ffffffff" + (p.sig or "")[8:]})  # moved expiry
+    assert tags.verified_patch(later, KEY, approver="sam", now=1000) is None
     assert tags.parse("nothing tagged here") is None
 
 
@@ -280,7 +285,7 @@ def test_comment_conflicts_latest_human_comment_of_the_last_day() -> None:
     assert c.by == "sam" and c.proposed is TaskStatus.DONE
     assert comment_conflicts([task(("sam", "Fixed.", 30))], now) == []  # too old
     assert comment_conflicts([task(("sam", "Fixed.", 3), ("kim", "Not fixed yet", 1))], now) == []
-    agent = "✅ done <!-- agent-pm-audit {} -->"
+    agent = "✅ done <!-- agent-pm-audit {} -->"  # unsigned counts while there is no key
     assert comment_conflicts([task(("bot", agent, 1))], now) == []  # the agent's own
 
 
@@ -350,6 +355,19 @@ async def test_matrix_events_after_marker_reply_context_audio_and_invites() -> N
                                             "type": "m.room.member",
                                             "state_key": BOT_MX,
                                             "sender": "@sam:acme.test",
+                                            "content": {"membership": "invite", "is_direct": True},
+                                        }
+                                    ]
+                                }
+                            },
+                            "!team:acme.test": {  # a group room: task details would leak
+                                "invite_state": {
+                                    "events": [
+                                        {
+                                            "type": "m.room.member",
+                                            "state_key": BOT_MX,
+                                            "sender": "@sam:acme.test",
+                                            "content": {"membership": "invite"},
                                         }
                                     ]
                                 }
@@ -361,6 +379,7 @@ async def test_matrix_events_after_marker_reply_context_audio_and_invites() -> N
                                             "type": "m.room.member",
                                             "state_key": BOT_MX,
                                             "sender": "@mallory:evil.test",
+                                            "content": {"membership": "invite", "is_direct": True},
                                         }
                                     ]
                                 }
@@ -638,16 +657,16 @@ async def test_owner_claim_in_chat_is_confirmed_with_yes() -> None:
 async def test_no_and_forged_proposals_change_nothing() -> None:
     _, tr, _, chat = setup()
     t = FakeChat()
-    real = tags.proposal(KEY, "12", "status", "done").render()
+    real = tags.proposal(KEY, "12", "status", "done", approver="sam").render()
     assert await chat.handle(t, evt("nein", reply_to_text=real)) == "confirm_declined"
-    forged = tags.Tag(id="12", field="status", value="done", sig="0" * 10).render()
+    forged = tags.Tag(id="12", field="status", value="done", sig="f" * 40).render()
     assert await chat.handle(t, evt("ja", reply_to_text=forged)) == "confirm_unverified"
     assert (await tr.get_task(ref())).status is TaskStatus.IN_PROGRESS
 
 
 async def test_non_owner_yes_becomes_an_approval_request() -> None:
     _, tr, notifier, chat = setup()
-    real = tags.proposal(KEY, "12", "status", "done").render()
+    real = tags.proposal(KEY, "12", "status", "done", approver="kim").render()
     kim = evt("yes", sender="+436602222222", reply_to_text=real)
     assert await chat.handle(FakeChat(), kim) == "confirm_pending"
     assert (await tr.get_task(ref())).status is TaskStatus.IN_PROGRESS
@@ -758,5 +777,5 @@ async def test_chat_brief_sends_gaps_and_conflicts_as_single_questions() -> None
     assert "🔍" not in texts[0]  # the conflict comes as its own question
     assert "Kim" in texts[1] and "Soll ich es auf erledigt setzen?" in texts[1]
     tag = tags.parse(texts[1])
-    assert tag and tags.verified_patch(tag, KEY) is not None
+    assert tag and tags.verified_patch(tag, KEY, approver="sam") is not None
     assert len(texts) == 2

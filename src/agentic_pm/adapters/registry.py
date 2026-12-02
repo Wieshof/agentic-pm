@@ -42,6 +42,7 @@ def _github(project: Project, env: Mapping[str, str]) -> TrackerAdapter:
         gate=WebhookGate(agent_accounts=project.agent_accounts, signing_key=signing_key),
         allow_writes=project.allow_writes,
         signing_key=signing_key,
+        project=project.repo,
     )
 
 

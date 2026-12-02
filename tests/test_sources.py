@@ -409,14 +409,18 @@ async def test_open_target_may_mention_open_source_but_not_strict() -> None:
 
 def test_chat_tags_and_email_addresses_carry_the_source() -> None:
     key = "k" * 32
-    tag = tags.proposal(key, "12", "status", "done", "eng")
+    tag = tags.proposal(key, "12", "status", "done", "eng", approver="sam")
     line = tag.render()
     assert line.startswith("— eng#12 · set status done · ")
     parsed = tags.parse(f"hello\n{line}")
-    assert parsed is not None and parsed.source == "eng" and tags.verified_patch(parsed, key)
+    assert (
+        parsed is not None
+        and parsed.source == "eng"
+        and tags.verified_patch(parsed, key, approver="sam")
+    )
     forged = parsed.model_copy(update={"source": "ops"})  # same id, other source
-    assert tags.verified_patch(forged, key) is None
-    assert tags.proposal(key, "12", "status", "done").render().startswith("— #12 ·")
+    assert tags.verified_patch(forged, key, approver="sam") is None
+    assert tags.proposal(key, "12", "status", "done", approver="sam").render().startswith("— #12 ·")
 
     cfg = config().model_copy(
         update={"project": config().project.model_copy(update={"agent_email": "pm@acme.com"})}

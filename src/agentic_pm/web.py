@@ -14,9 +14,10 @@ from __future__ import annotations
 
 import html
 import json
+import logging
 from collections.abc import Awaitable, Callable
 from typing import Any, Protocol, cast
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from starlette.applications import Starlette
 from starlette.requests import Request
@@ -28,12 +29,36 @@ from agentic_pm.actions import Guard
 from agentic_pm.approvals import ExpiredToken, InvalidToken
 from agentic_pm.messages import describe_patch
 
+log = logging.getLogger(__name__)
+
 HEADERS = {
     "Cache-Control": "no-store",
     "Referrer-Policy": "no-referrer",
     "X-Frame-Options": "DENY",
     "X-Content-Type-Options": "nosniff",
+    # The pages need inline styles only: no scripts, no frames, forms post back here.
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; "
+    "form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
 }
+MAX_BODY = 1024 * 1024  # webhooks and the approval form are far smaller
+
+
+class BodyTooLarge(ValueError):
+    pass
+
+
+async def read_body(request: Request, limit: int = MAX_BODY) -> bytes:
+    """The request body, refused beyond `limit` bytes before it is all in memory."""
+    if int(request.headers.get("content-length") or 0) > limit:
+        raise BodyTooLarge
+    chunks: list[bytes] = []
+    size = 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > limit:
+            raise BodyTooLarge
+        chunks.append(chunk)
+    return b"".join(chunks)
 
 
 def _t(lang: str) -> i18n.Texts:
@@ -130,21 +155,31 @@ def create_app(
         return _page(t["title"], body)
 
     async def decide(request: Request) -> Response:
-        form = await request.form()
-        token = str(form.get("t", ""))
-        decision = str(form.get("decision", ""))
+        if guard.signer is None:
+            return _page("agent-pm", "<p>Approvals are not configured.</p>", 503)
+        try:
+            form = parse_qs((await read_body(request, 16 * 1024)).decode("utf-8", "replace"))
+        except BodyTooLarge:
+            return _page("agent-pm", f"<p>{_t('en')['invalid']}</p>", 413)
+        token = (form.get("t") or [""])[0]
+        decision = (form.get("decision") or [""])[0]
         if decision not in ("approve", "decline"):
             return _page("agent-pm", f"<p>{_t('en')['invalid']}</p>", 400)
-        try:
-            outcome = await guard.decide(token, approve=decision == "approve")
-            req = guard.signer.verify(token) if guard.signer else None
+        try:  # check the link before anything changes, never after
+            req = guard.signer.verify(token)
         except ExpiredToken:
             return _page("agent-pm", f"<p>{_t('en')['expired']}</p>", 410)
         except InvalidToken:
             return _page("agent-pm", f"<p>{_t('en')['invalid']}</p>", 400)
-        lang = cfg.language_of(req.approver) if req else "en"
-        name = cfg.display_name(req.approver) if req else ""
-        t = _t(lang)
+        t = _t(cfg.language_of(req.approver))
+        try:
+            outcome = await guard.decide(token, approve=decision == "approve")
+        except ExpiredToken:  # ran out in the moment between both checks
+            return _page("agent-pm", f"<p>{_t('en')['expired']}</p>", 410)
+        except Exception:
+            log.exception("approval could not be applied")
+            return _page(t["title"], f"<p>{t['error']}</p>", 502)
+        name = cfg.display_name(req.approver)
         return _page(t["title"], f"<h2>{t[outcome.status].format(name=html.escape(name))}</h2>")
 
     def github_hook(secret: str | None, handler: WebhookHandler | None) -> Any:
@@ -153,7 +188,10 @@ def create_app(
 
             if not secret or handler is None:
                 return JSONResponse({"error": "webhooks not configured"}, status_code=503)
-            body = await request.body()
+            try:
+                body = await read_body(request)
+            except BodyTooLarge:
+                return JSONResponse({"error": "too large"}, status_code=413)
             if not verify_signature(secret, body, request.headers.get("x-hub-signature-256")):
                 return JSONResponse({"error": "bad signature"}, status_code=401)
             try:
@@ -172,7 +210,10 @@ def create_app(
 
             if not secret or handler is None:
                 return JSONResponse({"error": "webhooks not configured"}, status_code=503)
-            body = await request.body()
+            try:
+                body = await read_body(request)
+            except BodyTooLarge:
+                return JSONResponse({"error": "too large"}, status_code=413)
             signature = request.headers.get("x-gitea-signature") or request.headers.get(
                 "x-forgejo-signature"
             )
@@ -204,14 +245,12 @@ def create_app(
             methods=["POST"],
         )
         for key, (kind, secret, handler) in (source_webhooks or {}).items()
-        if key not in ("github", "gitea")
     ]
-
-    return Starlette(
-        routes=[
-            Route("/healthz", healthz),
-            Route("/approve", show, methods=["GET"]),
-            Route("/approve", decide, methods=["POST"]),
+    # A source may itself be called "github" or "gitea": its own route wins.
+    taken = {f"/webhooks/{key}" for key in source_webhooks or {}}
+    top_level = [
+        route
+        for route in (
             Route(
                 "/webhooks/github", github_hook(webhook_secret, on_github_webhook), methods=["POST"]
             ),
@@ -220,6 +259,16 @@ def create_app(
                 gitea_hook(gitea_webhook_secret, on_gitea_webhook),
                 methods=["POST"],
             ),
+        )
+        if route.path not in taken
+    ]
+
+    return Starlette(
+        routes=[
+            Route("/healthz", healthz),
+            Route("/approve", show, methods=["GET"]),
+            Route("/approve", decide, methods=["POST"]),
+            *top_level,
             *per_source,
         ]
     )
