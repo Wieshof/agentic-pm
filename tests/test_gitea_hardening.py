@@ -189,3 +189,122 @@ async def test_last_allowed_page_can_finish_normally() -> None:
     assert await adapter.list_tasks("acme/app") == []
     assert len(seen) == 2
     await adapter.aclose()
+
+
+# ---------------------------------------------------- invalid references
+# A reference from chat, email or ticket text ("#abc") must read as "no such
+# task", which every caller handles, never as a crash (review on #72).
+
+
+def _routes(
+    routes: dict[str, object], seen: list[httpx.Request] | None = None
+) -> httpx.MockTransport:
+    def handle(request: httpx.Request) -> httpx.Response:
+        if seen is not None:
+            seen.append(request)
+        value = routes.get(request.url.path)
+        return httpx.Response(404) if value is None else httpx.Response(200, json=value)
+
+    return httpx.MockTransport(handle)
+
+
+def _issue(number: int, **extra: object) -> dict[str, object]:
+    return {
+        "number": number,
+        "title": f"Issue {number}",
+        "state": "open",
+        "labels": [],
+        "assignees": [],
+        "comments": 0,
+        **extra,
+    }
+
+
+async def test_invalid_reference_is_task_not_found_without_a_request() -> None:
+    from agentic_pm.adapters.base import TaskNotFoundError
+
+    seen: list[httpx.Request] = []
+    adapter = GiteaAdapter("https://forge.test", transport=_routes({}, seen))
+    for ref in (
+        TaskRef(tracker="gitea", project="acme/app", id="abc"),
+        TaskRef(tracker="gitea", project="acme/../x", id="1"),
+    ):
+        with pytest.raises(TaskNotFoundError):
+            await adapter.get_task(ref)
+        with pytest.raises(ValueError):  # still a ValueError for configuration checks
+            await adapter.list_dependencies(ref)
+    assert seen == []
+    await adapter.aclose()
+
+
+async def test_one_malformed_dependency_does_not_hide_the_others() -> None:
+    base = "/api/v1/repos/acme/app/issues/1"
+    adapter = GiteaAdapter(
+        "https://forge.test",
+        transport=_routes(
+            {
+                f"{base}/dependencies": [
+                    _issue(2, repository={"full_name": "acme/app"}),
+                    _issue(3, repository={"full_name": "acme/../evil"}),
+                    {"title": "no number", "repository": {"full_name": "acme/app"}},
+                ],
+                f"{base}/blocks": [],
+            }
+        ),
+    )
+    edges = await adapter.list_dependencies(TaskRef(tracker="gitea", project="acme/app", id="1"))
+    assert [(e.source.id, e.target.id) for e in edges] == [("2", "1")]
+    await adapter.aclose()
+
+
+async def test_seam_to_an_invalid_gitea_id_never_breaks_the_brief() -> None:
+    from datetime import date
+
+    from agentic_pm.adapters.multi import MultiTracker
+    from agentic_pm.config.team import TeamConfig
+    from agentic_pm.engine import DependencyGraph
+    from agentic_pm.engine.seams import resolve
+
+    cfg = TeamConfig.model_validate(
+        {
+            "project": {"leads": ["lea"]},
+            "sources": {
+                "forge": {
+                    "tracker": "gitea",
+                    "project": "acme/app",
+                    "isolation": "open",
+                    "base_url": "https://forge.test",
+                },
+                "ops": {
+                    "tracker": "gitea",
+                    "project": "acme/ops",
+                    "isolation": "open",
+                    "base_url": "https://ops.test",
+                },
+            },
+            "people": {"lea": {}},
+        }
+    )
+    waiting = _issue(57, body="```agent-pm\nwaits_for: forge#abc\n```")
+    ops_base = "/api/v1/repos/acme/ops/issues"
+    adapters = {
+        "forge": GiteaAdapter(
+            "https://forge.test", transport=_routes({"/api/v1/repos/acme/app/issues": []})
+        ),
+        "ops": GiteaAdapter(
+            "https://ops.test",
+            transport=_routes(
+                {
+                    ops_base: [waiting],
+                    f"{ops_base}/57/dependencies": [],
+                    f"{ops_base}/57/blocks": [],
+                }
+            ),
+        ),
+    }
+    multi = MultiTracker(cfg, adapters)
+    graph = await DependencyGraph.build(multi, cfg.scope)
+    [seam] = await resolve(cfg, multi, graph, date(2026, 12, 2))
+    assert seam.target.text == "forge#abc" and seam.status == "empty"
+    for adapter in adapters.values():
+        await adapter.aclose()

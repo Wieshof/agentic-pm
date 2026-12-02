@@ -36,6 +36,15 @@ class GiteaError(RuntimeError):
     pass
 
 
+class InvalidReferenceError(TaskNotFoundError, ValueError):
+    """A project or issue reference that can't name a real Gitea issue.
+
+    It is both kinds of error on purpose: callers that resolve references from
+    chat, email or ticket text handle `TaskNotFoundError` ("I don't know that
+    task"), while configuration checks see a `ValueError`. No request is sent.
+    """
+
+
 def verify_signature(secret: str, body: bytes, signature_header: str | None) -> bool:
     """Verify the hex HMAC in X-Gitea-Signature or X-Forgejo-Signature."""
     if not secret or not signature_header or not signature_header.isascii():
@@ -114,14 +123,16 @@ class GiteaAdapter:
         if len(parts) != 2 or any(
             not re.fullmatch(r"[A-Za-z0-9_.-]+", part) or part in (".", "..") for part in parts
         ):
-            raise ValueError("Gitea project must be owner/repository with safe path components")
+            raise InvalidReferenceError(
+                "Gitea project must be owner/repository with safe path components"
+            )
         return project
 
     @classmethod
     def _issue_path(cls, ref: TaskRef) -> str:
         project = cls._project_path(ref.project)
         if not re.fullmatch(r"[0-9]+", ref.id) or int(ref.id) < 1:
-            raise ValueError("Gitea issue ID must be a positive ASCII integer")
+            raise InvalidReferenceError("Gitea issue ID must be a positive ASCII integer")
         return f"repos/{project}/issues/{ref.id}"
 
     def _ref(self, project: str, number: int | str) -> TaskRef:
@@ -185,7 +196,10 @@ class GiteaAdapter:
         for relation in ("dependencies", "blocks"):
             for issue in await self._all(f"{path}/{relation}"):
                 project = (issue.get("repository") or {}).get("full_name", ref.project)
-                other = self._ref(project, issue["number"])
+                try:
+                    other = self._ref(project, issue.get("number", ""))
+                except InvalidReferenceError:
+                    continue  # one odd link from the server must not hide the others
                 edges.append(
                     Edge(source=other, target=ref)
                     if relation == "dependencies"
