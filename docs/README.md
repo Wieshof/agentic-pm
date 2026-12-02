@@ -10,6 +10,7 @@ New here? Start with **[your first week](first-week.md)**. It has one lane for t
 |------|-----------------|
 | [Your first week](first-week.md) | What to decide, what to hand to IT, what week one looks like |
 | [Spreadsheet mode](spreadsheets.md) | Working from an Excel or CSV file, no tracker needed |
+| [Google Sheets](google-sheets.md) | A shared Google Sheet as the tracker, with answers written back |
 | [Several trackers](sources.md) | Clients or departments in different tools, one brief across them |
 | [What it may change](guardrails.md) | Which changes need whose "yes" |
 | [How it works, loop by loop](workflows.md) | The five things it does, and what is built today |

@@ -33,6 +33,22 @@ trackers:
     verified: true
     notes_en: Zero-setup start for solo operators and small teams; read on every run, every skipped row reported
     notes_de: Start ohne Einrichtung für Selbstständige und kleine Teams; bei jedem Lauf gelesen, jede übersprungene Zeile gemeldet
+  google-sheets:
+    name: Google Sheets
+    status: available
+    tier: 1
+    api: Sheets API v4
+    auth: Service account
+    dependencies: relation
+    estimates: field
+    due_dates: field
+    multi_assignee: true
+    hierarchy: false
+    events: polling
+    mcp: none
+    verified: false
+    notes_en: A shared sheet as the tracker; same columns as spreadsheets, answers written back into the row, notes in an agent-owned tab
+    notes_de: Eine geteilte Tabelle als Tracker; dieselben Spalten wie bei Tabellendateien, Antworten landen in der Zeile, Notizen in einem eigenen Blatt des Agenten
   github:
     name: GitHub Issues
     status: available

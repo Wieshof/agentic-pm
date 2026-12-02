@@ -49,6 +49,7 @@ Das ist Sams Briefing. Das [englische README](README.md) zeigt das von Alex als 
 | Du bist… | Fang hier an |
 |----------|--------------|
 | Selbstständig oder ein kleines Studio und planst in Excel oder einer CSV | [Tabellen-Modus](docs/de/spreadsheets.md): keine Konten, kein Server nötig |
+| Eine Gruppe, die ihre Aufgaben in einer geteilten Google-Tabelle führt | [Google Sheets](docs/de/google-sheets.md): Antworten aus dem Chat landen wieder in der Tabelle |
 | Ein Team auf GitHub, OpenProject oder Gitea / Forgejo | [Erste Schritte](docs/de/getting-started.md) |
 | Jemand, der lieber gar keinen Tracker öffnet | Lass Dich vom Team mit E-Mail, Matrix oder Signal eintragen ([Chat](docs/de/chat.md)) |
 
@@ -77,7 +78,7 @@ Nicht so technisch? Fang mit **[Deiner ersten Woche](docs/de/first-week.md)** an
 
 Alles mit ✅ ist gebaut und getestet (mehr als 300 automatische Tests). Im echten Betrieb hat es noch kein Pilotteam eingesetzt. Wenn Du das erste sein möchtest, [eröffne gern ein Issue](https://github.com/Wieshof/agentic-pm/issues). Der ganze Plan: [Roadmap](docs/de/roadmap.md).
 
-**Tracker:** Excel/CSV, GitHub Issues, OpenProject und Gitea / Forgejo funktionieren heute. Jira, GitLab, Linear, Plane, Asana, Azure DevOps und 15 weitere sind erfasst und geplant ([Übersicht](docs/de/trackers.md)).
+**Tracker:** Excel/CSV, [Google Sheets](docs/de/google-sheets.md), GitHub Issues, OpenProject und Gitea / Forgejo funktionieren heute. Jira, GitLab, Linear, Plane, Asana, Azure DevOps und 15 weitere sind erfasst und geplant ([Übersicht](docs/de/trackers.md)).
 
 ## In zwei Minuten ausprobieren
 
@@ -174,6 +175,7 @@ Alles Geheime kommt aus Umgebungsvariablen (oder Deinem Secret-Manager), nie aus
 | `AGENT_PM_IMAP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FOLDER` | Antworten im Postfach des Agenten lesen |
 | `AGENT_PM_MATRIX_HOMESERVER`, `_USER`, `_TOKEN` | Chat über Matrix |
 | `AGENT_PM_SIGNAL_API_URL`, `_NUMBER` | Chat über Signal (signal-cli-rest-api) |
+| `AGENT_PM_GOOGLE_SERVICE_ACCOUNT` | Google Sheets: Pfad zur Schlüsseldatei des Dienstkontos oder ihr JSON |
 | `AGENT_PM_LLM_API_KEY` | Nur, wenn Dein Modell-Server einen Schlüssel verlangt |
 
 ### Code-Übersicht
@@ -181,7 +183,7 @@ Alles Geheime kommt aus Umgebungsvariablen (oder Deinem Secret-Manager), nie aus
 | Modul | Zweck |
 |-------|-------|
 | `agentic_pm.config` | Schema und Prüfung von `team.yaml` |
-| `agentic_pm.adapters` | `TrackerAdapter`-Protokoll; Tabelle, GitHub, OpenProject, Gitea; mehrere Tracker als einer, mit Abschottungsprüfung (`multi`); Tracker-Katalog; Vertragstests |
+| `agentic_pm.adapters` | `TrackerAdapter`-Protokoll; Tabelle, Google Sheets, GitHub, OpenProject, Gitea; mehrere Tracker als einer, mit Abschottungsprüfung (`multi`); Tracker-Katalog; Vertragstests |
 | `agentic_pm.engine` | Abhängigkeiten, Kapazität, Vollständigkeit, Nachfassen, Triangulation, Nahtstellen zwischen Trackern |
 | `agentic_pm.briefs` | Morgen-Briefing, Feierabend-Notiz, Wochenrückblick, abgesicherte LLM-Zusammenfassung |
 | `agentic_pm.actions` · `approvals` · `audit` | Berechtigungsstufen, signierte Freigaben, Audit-Fußzeile |

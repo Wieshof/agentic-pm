@@ -85,11 +85,47 @@ def _spreadsheet(project: Project, env: Mapping[str, str]) -> TrackerAdapter:
     return SpreadsheetAdapter(project.repo, options)
 
 
+def _google_sheets(project: Project, env: Mapping[str, str]) -> TrackerAdapter:
+    from pydantic import ValidationError
+
+    from agentic_pm.adapters.google_sheets import (
+        ENV_KEY,
+        GoogleSheetsAdapter,
+        GoogleSheetsError,
+        GoogleSheetsOptions,
+        load_service_account,
+    )
+
+    try:
+        options = GoogleSheetsOptions.model_validate(project.tracker_options)
+    except ValidationError as e:
+        raise AdapterConfigError(f"project.tracker_options for google-sheets: {e}") from e
+    if not project.repo:
+        raise AdapterConfigError("project.repo (a short name for this sheet) is required")
+    if not env.get(ENV_KEY):
+        raise AdapterConfigError(
+            f"Google Sheets needs {ENV_KEY}: the path to a service-account key file "
+            "(or the key's JSON). See docs/google-sheets.md"
+        )
+    try:
+        account = load_service_account(env[ENV_KEY])
+    except GoogleSheetsError as e:
+        raise AdapterConfigError(str(e)) from e
+    return GoogleSheetsAdapter(
+        project.repo,
+        options,
+        account,
+        allow_writes=project.allow_writes,
+        signing_key=env.get("AGENT_PM_SIGNING_KEY"),
+    )
+
+
 _BUILTIN: dict[str, AdapterFactory] = {
     "github": _github,
     "openproject": _openproject,
     "gitea": _gitea,
     "spreadsheet": _spreadsheet,
+    "google-sheets": _google_sheets,
 }
 _registered: dict[str, AdapterFactory] = {}
 

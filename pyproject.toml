@@ -16,6 +16,7 @@ dependencies = [
     "tzdata>=2024.1",
     "openpyxl>=3.1",
     "babel>=2.14",
+    "pyjwt[crypto]>=2.8",  # Google Sheets: signing the service-account sign-in
 ]
 
 [project.optional-dependencies]

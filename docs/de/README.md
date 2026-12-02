@@ -10,6 +10,7 @@ Neu hier? Fang mit **[Deiner ersten Woche](first-week.md)** an. Sie hat einen We
 |-------|---------------------|
 | [Deine erste Woche](first-week.md) | Was Du entscheidest, was Du der IT gibst, wie die erste Woche aussieht |
 | [Tabellen-Modus](spreadsheets.md) | Arbeiten mit einer Excel- oder CSV-Datei, ganz ohne Tracker |
+| [Google Sheets](google-sheets.md) | Eine geteilte Google-Tabelle als Tracker, Antworten werden zurückgeschrieben |
 | [Mehrere Tracker](sources.md) | Kunden oder Abteilungen in verschiedenen Tools, ein Briefing über alle |
 | [Was er ändern darf](guardrails.md) | Welche Änderung wessen „ja“ braucht |
 | [Wie es arbeitet, Ablauf für Ablauf](workflows.md) | Die fünf Dinge, die es tut, und was heute gebaut ist |

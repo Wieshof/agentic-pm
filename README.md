@@ -51,6 +51,7 @@ This is Alex's brief as a lead. The [German README](README.de.md) shows Sam's, w
 | You are… | Start with |
 |----------|------------|
 | A freelancer or small studio planning in Excel or a CSV | [Spreadsheet mode](docs/spreadsheets.md): no accounts, nothing to install on a server |
+| A group that keeps its tasks in a shared Google Sheet | [Google Sheets](docs/google-sheets.md): answers from chat are written back into the sheet |
 | A team on GitHub, OpenProject or Gitea / Forgejo | [Getting started](docs/getting-started.md) |
 | Someone who'd rather not open a tracker at all | Ask your team to add you with email, Matrix or Signal ([chat](docs/chat.md)) |
 
@@ -79,7 +80,7 @@ Not technical? Start with **[your first week](docs/first-week.md)**: what you de
 
 Everything marked ✅ is built and tested (more than 300 automated tests). No pilot team has run it in production yet. If you'd like to be the first, [open an issue](https://github.com/Wieshof/agentic-pm/issues). Full plan: [roadmap](docs/roadmap.md).
 
-**Trackers:** Excel/CSV, GitHub Issues, OpenProject and Gitea / Forgejo work today. Jira, GitLab, Linear, Plane, Asana, Azure DevOps and 15 more are mapped out and planned ([support matrix](docs/trackers.md)).
+**Trackers:** Excel/CSV, [Google Sheets](docs/google-sheets.md), GitHub Issues, OpenProject and Gitea / Forgejo work today. Jira, GitLab, Linear, Plane, Asana, Azure DevOps and 15 more are mapped out and planned ([support matrix](docs/trackers.md)).
 
 ## Try it in two minutes
 
@@ -176,6 +177,7 @@ Everything secret comes from environment variables (or your secret manager), nev
 | `AGENT_PM_IMAP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FOLDER` | Reading replies in the agent's mailbox |
 | `AGENT_PM_MATRIX_HOMESERVER`, `_USER`, `_TOKEN` | Chat on Matrix |
 | `AGENT_PM_SIGNAL_API_URL`, `_NUMBER` | Chat on Signal (signal-cli-rest-api) |
+| `AGENT_PM_GOOGLE_SERVICE_ACCOUNT` | Google Sheets: path to the service-account key file, or its JSON |
 | `AGENT_PM_LLM_API_KEY` | Only if your model server needs a key |
 
 ### Code map
@@ -183,7 +185,7 @@ Everything secret comes from environment variables (or your secret manager), nev
 | Module | Purpose |
 |--------|---------|
 | `agentic_pm.config` | `team.yaml` schema and validation |
-| `agentic_pm.adapters` | `TrackerAdapter` protocol; spreadsheet, GitHub, OpenProject, Gitea; several trackers as one with the isolation guard (`multi`); tracker catalog; contract tests |
+| `agentic_pm.adapters` | `TrackerAdapter` protocol; spreadsheet, Google Sheets, GitHub, OpenProject, Gitea; several trackers as one with the isolation guard (`multi`); tracker catalog; contract tests |
 | `agentic_pm.engine` | Dependencies, capacity, completeness, follow-up, triangulation, seams between trackers |
 | `agentic_pm.briefs` | Morning brief, end-of-day note, weekly digest, guarded LLM summary |
 | `agentic_pm.actions` · `approvals` · `audit` | Permission tiers, signed approvals, audit footer |
