@@ -11,6 +11,9 @@
 #                 convention ("Blocked by #12" in the description) | none
 #   estimates / due_dates: native | field (custom field, needs mapping) | none
 #   events: webhook | polling
+#   records: how PM records (risk, decision, …) are kept (ADR-0003):
+#            native (own item types) | custom_field | label (`type:risk`) | sheet | none
+#   creates: true once agent-pm can create items in this tracker (Phase 4)
 #   status: available (adapter built) | planned | candidate (no issue yet)
 #   tier: 1 = next, 2 = later, 3 = limited fit for team PM
 #   mcp: official | community | none   (vendor/community MCP server exists)
@@ -29,6 +32,7 @@ trackers:
     multi_assignee: true
     hierarchy: false
     events: polling
+    records: sheet
     mcp: none
     verified: true
     notes_en: Zero-setup start for solo operators and small teams; read on every run, every skipped row reported
@@ -45,6 +49,7 @@ trackers:
     multi_assignee: true
     hierarchy: false
     events: polling
+    records: sheet
     mcp: none
     verified: false
     notes_en: A shared sheet as the tracker; same columns as spreadsheets, answers written back into the row, notes in an agent-owned tab
@@ -61,6 +66,8 @@ trackers:
     multi_assignee: true
     hierarchy: true
     events: webhook
+    records: label
+    creates: true
     mcp: official
     verified: true
     notes_en: Due/estimate via body lines or milestone; Projects fields planned
@@ -77,6 +84,7 @@ trackers:
     multi_assignee: false
     hierarchy: true
     events: webhook
+    records: native
     mcp: community
     verified: false
     notes_en: Relations blocks/precedes/follows; tested with recorded responses
@@ -94,6 +102,7 @@ trackers:
     multi_assignee: false
     hierarchy: true
     events: webhook
+    records: native
     mcp: official
     verified: false
     notes_en: Issue links "blocks"; story points are a custom field; status categories
@@ -111,6 +120,7 @@ trackers:
     multi_assignee: true
     hierarchy: true
     events: webhook
+    records: label
     mcp: official
     verified: false
     notes_en: '"blocks" links and multiple assignees need Premium; status via scoped labels'
@@ -179,6 +189,7 @@ trackers:
     multi_assignee: false
     hierarchy: true
     events: webhook
+    records: custom_field
     mcp: official
     verified: false
     notes_en: Dependencies need a paid plan; estimates via custom field
@@ -281,6 +292,7 @@ trackers:
     multi_assignee: true
     hierarchy: false
     events: webhook
+    records: label
     mcp: community
     verified: false
     notes_en: Native issue dependencies; no estimates (time tracking only)
@@ -434,6 +446,7 @@ trackers:
     multi_assignee: false
     hierarchy: true
     events: webhook
+    records: native
     mcp: official
     verified: false
     notes_en: Predecessor/successor links; effort/story points by process template; service hooks

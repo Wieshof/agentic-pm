@@ -9,7 +9,7 @@ import os
 import re
 from enum import StrEnum
 
-from agentic_pm.adapters.base import AuditMeta, Task, TaskPatch
+from agentic_pm.adapters.base import AuditMeta, NewTask, RecordType, Task, TaskPatch
 
 
 class RiskTier(StrEnum):
@@ -29,6 +29,14 @@ def classify_patch(task: Task, patch: TaskPatch) -> RiskTier:
     if patch.estimate_hours is not None and patch.estimate_hours != task.estimate_hours:
         return RiskTier.MEDIUM
     return RiskTier.LOW  # labels only, or no-op
+
+
+def classify_new(new: NewTask) -> RiskTier:
+    """Risk tier of creating `new` (ADR-0003): proposing a record is low-risk and audited;
+    new work items and milestones change the plan, so a lead approves them first."""
+    if new.type is None or new.type is RecordType.MILESTONE:
+        return RiskTier.HIGH
+    return RiskTier.LOW
 
 
 def is_allowed(tier: RiskTier, meta: AuditMeta, *, owner_confirmed: bool = False) -> bool:

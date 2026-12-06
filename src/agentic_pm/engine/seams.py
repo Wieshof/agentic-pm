@@ -22,17 +22,16 @@ import re
 from datetime import date
 from typing import TYPE_CHECKING, Literal
 
-import yaml
 from pydantic import BaseModel
 
 from agentic_pm.adapters.base import CLOSED_STATUSES, Task, TaskNotFoundError
+from agentic_pm.records import BLOCK, read_block
 
 if TYPE_CHECKING:
     from agentic_pm.adapters.base import TrackerAdapter
     from agentic_pm.config.team import TeamConfig
     from agentic_pm.engine.dependencies import DependencyGraph
 
-_BLOCK = re.compile(r"```agent-pm[ \t]*\r?\n(.*?)```", re.S)
 _TARGET = re.compile(
     r"^(?P<source>[a-z][a-z0-9_-]{0,31})"
     r"(?:#(?P<id>[A-Za-z0-9][\w.-]*)|:(?P<kind>milestone|label)/(?P<name>\S.*))$"
@@ -67,25 +66,7 @@ def parse_target(text: str) -> Target | None:
     return Target(source=m.group("source"), kind=kind, name=m.group("name").strip())
 
 
-MAX_BLOCK = 4096
-
-
-def block_fields(text: str | None) -> dict[str, object]:
-    """The agent-pm block of a task text as a mapping ({} if there is none or it's broken)."""
-    for m in _BLOCK.finditer(text or ""):
-        raw = m.group(1)
-        if len(raw) > MAX_BLOCK:
-            continue  # ticket text is untrusted: a few lines are plenty
-        try:
-            # No aliases: `&a [*a, *a, …]` nests into something huge from a few bytes.
-            if any(isinstance(e, yaml.AliasEvent) for e in yaml.parse(raw, Loader=yaml.SafeLoader)):
-                continue
-            data = yaml.safe_load(raw)
-        except yaml.YAMLError:
-            continue
-        if isinstance(data, dict):
-            return data
-    return {}
+block_fields = read_block  # the editable agent-pm block (ADR-0003)
 
 
 def declared(task: Task) -> list[str]:
@@ -240,7 +221,7 @@ def mentions(task: Task, cfg: TeamConfig) -> list[Target]:
     if not cfg.multi:
         return []
     have = {t.text for x in declared(task) if (t := parse_target(x))}
-    body = _BLOCK.sub(" ", task.description or "")
+    body = BLOCK.sub(" ", task.description or "")
     out: dict[str, Target] = {}
     for m in _MENTION.finditer(f"{task.title}\n{body}"):
         source = m.group("source")

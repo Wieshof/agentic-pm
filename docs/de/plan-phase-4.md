@@ -2,7 +2,7 @@
 
 🇬🇧 [English](../plan-phase-4.md) · 🇩🇪 Deutsch
 
-- **Status:** abgestimmt, noch nicht begonnen
+- **Status:** in Arbeit: 4.0a gebaut, 4.0 teilweise gebaut
 - **Datum:** 17.11.2026
 - **Issues:** #48 #49 #50 #51 #52 #54 #55, #69 (mehrere Tracker, aus #59 ausgegliedert, erledigt) und #70 (#53 zurückgestellt)
 
@@ -40,6 +40,8 @@ Der Agent arbeitet über mehrere Tracker hinweg, ohne Tickets zu spiegeln. Er is
   - Ein OpenProject-Meilenstein, der auf einen GitHub-Meilenstein wartet, auf beiden Seiten Prognose und Puffer zeigt.
 
 ### 4.0 Grundlage: Einträge anlegen
+
+> **Stand:** teilweise gebaut ([Einträge](records.md)). Fertig: das Protokoll, die Fähigkeiten `creates` / `records`, die Eintragsschicht mit dem bearbeitbaren Block und `record_labels`, die Freigabestufen fürs Anlegen, die Trennung zwischen Quellen und GitHub (Issues, Verknüpfungen, Sub-Issues, Meilensteine). Noch offen: Freigaben für einen ganzen Planentwurf, Tabellenblätter und das Schreiben ins Repository.
 
 In Phase 4 legt fast alles etwas an. Heute kann der Agent nur bestehende Aufgaben kommentieren und ändern, und das nur bei GitHub.
 

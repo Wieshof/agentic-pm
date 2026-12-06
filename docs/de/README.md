@@ -13,6 +13,7 @@ Neu hier? Fang mit **[Deiner ersten Woche](first-week.md)** an. Sie hat einen We
 | [Google Sheets](google-sheets.md) | Eine geteilte Google-Tabelle als Tracker, Antworten werden zurückgeschrieben |
 | [Mehrere Tracker](sources.md) | Kunden oder Abteilungen in verschiedenen Tools, ein Briefing über alle |
 | [Was er ändern darf](guardrails.md) | Welche Änderung wessen „ja“ braucht |
+| [Einträge in Deinem Tracker](records.md) | Risiken, Entscheidungen und Planentwürfe als ganz normale Tracker-Einträge |
 | [Wie es arbeitet, Ablauf für Ablauf](workflows.md) | Die fünf Dinge, die es tut, und was heute gebaut ist |
 | [PM-Abdeckung](pm-coverage.md) | Welche Teile der Projektmanagement-Arbeit es übernimmt, jetzt und später |
 | [Roadmap](roadmap.md) | Was als Nächstes kommt |

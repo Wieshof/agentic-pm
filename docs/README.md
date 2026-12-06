@@ -13,6 +13,7 @@ New here? Start with **[your first week](first-week.md)**. It has one lane for t
 | [Google Sheets](google-sheets.md) | A shared Google Sheet as the tracker, with answers written back |
 | [Several trackers](sources.md) | Clients or departments in different tools, one brief across them |
 | [What it may change](guardrails.md) | Which changes need whose "yes" |
+| [Records in your tracker](records.md) | Risks, decisions and plan drafts as ordinary tracker items |
 | [How it works, loop by loop](workflows.md) | The five things it does, and what is built today |
 | [PM coverage](pm-coverage.md) | Which parts of a project manager's job it covers, now and later |
 | [Roadmap](roadmap.md) | What comes next |

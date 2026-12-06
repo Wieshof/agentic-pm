@@ -20,7 +20,7 @@ import hashlib
 import hmac
 import os
 import re
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
 import httpx
@@ -38,6 +38,7 @@ from agentic_pm.adapters.base import (
     Edge,
     EdgeKind,
     EventHandler,
+    NewTask,
     ReadOnlyAdapterError,
     Task,
     TaskNotFoundError,
@@ -346,6 +347,94 @@ class GitHubAdapter:
             await self.add_comment(ref, summary, meta)
         return await self.get_task(ref)
 
+    # -------------------------------------------------------------- creating
+
+    async def _milestone_number(self, project: str, title: str) -> int | None:
+        path = f"/repos/{self._project_path(project)}/milestones"
+        for m in await self._get_all(path, {"state": "all", "per_page": 100}):
+            if str(m.get("title", "")).casefold() == title.casefold():
+                return int(m["number"])
+        return None
+
+    async def create_task(self, project: str, new: NewTask, meta: AuditMeta) -> Task:
+        """One issue, then its links. The audit footer goes into the issue body."""
+        path = f"/repos/{self._project_path(project)}/issues"
+        for other in [*new.blocked_by, *([new.parent] if new.parent else [])]:
+            self._issue_path(other)  # refuse bad references before anything is created
+        body = new.description
+        if new.due is not None:
+            body = set_body_field(body, "Due", new.due.isoformat())
+        if new.estimate_hours is not None:
+            body = set_body_field(body, "Estimate", format_hours(new.estimate_hours))
+        footer = render_audit_footer(meta, signing_key=self.signing_key)
+        payload: dict[str, Any] = {"title": new.title, "body": f"{body}\n\n{footer}".lstrip()}
+        if new.labels:
+            payload["labels"] = list(dict.fromkeys(new.labels))
+        if new.assignees:
+            payload["assignees"] = new.assignees
+        if new.milestone:
+            number = await self._milestone_number(project, new.milestone)
+            if number is None:
+                raise GitHubError(f"GitHub milestone '{new.milestone}' doesn't exist in {project}")
+            payload["milestone"] = number
+        created = (await self._send("POST", path, payload)).json()
+        ref = self._ref(project, created["number"])
+        for blocker in new.blocked_by:
+            await self._link(blocker, ref, created.get("body") or "")
+        if new.parent is not None:
+            await self._send(
+                "POST",
+                f"{self._issue_path(new.parent)}/sub_issues",
+                {"sub_issue_id": created["id"]},
+            )
+        return self._to_task(project, created, [])
+
+    async def _link(self, blocker: TaskRef, blocked: TaskRef, body: str | None = None) -> str:
+        """Native blocked-by link; where the API isn't there (older GitHub Enterprise),
+        a `Blocked by #N` line in the body, which is read the same way."""
+        other = (await self._get(self._issue_path(blocker))).json()
+        base = self._issue_path(blocked)
+        try:
+            await self._send("POST", f"{base}/dependencies/blocked_by", {"issue_id": other["id"]})
+            return "native"
+        except (TaskNotFoundError, GitHubError):
+            if blocker.project.casefold() != blocked.project.casefold():
+                raise
+        if body is None:
+            body = (await self._get(base)).json().get("body") or ""
+        await self._send("PATCH", base, {"body": f"Blocked by #{blocker.id}\n\n{body}"})
+        return "body"
+
+    async def add_dependency(self, blocker: TaskRef, blocked: TaskRef, meta: AuditMeta) -> None:
+        how = await self._link(blocker, blocked)
+        same = blocker.project.casefold() == blocked.project.casefold()
+        where = f"#{blocker.id}" if same else f"{blocker.project}#{blocker.id}"
+        await self.add_comment(
+            blocked,
+            f"Linked by agent-pm: blocked by {where}"
+            + (" (as a line in the description)" if how == "body" else "")
+            + f".\n\n_{meta.reason}_",
+            meta,
+        )
+
+    async def create_milestone(
+        self, project: str, title: str, due: date | None, description: str, meta: AuditMeta
+    ) -> str:
+        """A native milestone (idempotent by title). Returns its title."""
+        if await self._milestone_number(project, title) is not None:
+            return title
+        footer = render_audit_footer(meta, signing_key=self.signing_key)
+        payload: dict[str, Any] = {
+            "title": title,
+            "description": f"{description}\n\n{footer}".lstrip(),
+        }
+        if due is not None:
+            payload["due_on"] = f"{due.isoformat()}T23:59:59Z"
+        created = (
+            await self._send("POST", f"/repos/{self._project_path(project)}/milestones", payload)
+        ).json()
+        return str(created.get("title") or title)
+
     def subscribe(self, handler: EventHandler) -> Unsubscribe:
         self._handlers.append(handler)
         return lambda: self._handlers.remove(handler)
@@ -384,6 +473,8 @@ class GitHubAdapter:
         ref = self._ref(repo, issue["number"])
         actor = (payload.get("sender") or {}).get("login")
         text = (payload.get("comment") or {}).get("body") if event == "issue_comment" else None
+        if event == "issues" and action == "opened":
+            text = issue.get("body")  # an issue the agent created carries its footer
         self.last_decision = self.gate.admit(
             ticket=str(ref), kind=kind, delivery_id=delivery_id, actor=actor, text=text
         )

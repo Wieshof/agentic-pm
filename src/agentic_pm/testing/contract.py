@@ -23,7 +23,10 @@ from agentic_pm.adapters.base import (
     CLOSED_STATUSES,
     AuditMeta,
     Channel,
+    CreateNotSupportedError,
+    NewTask,
     ReadOnlyAdapterError,
+    RecordWriter,
     TaskNotFoundError,
     TaskPatch,
     TaskRef,
@@ -96,3 +99,15 @@ class AdapterContract:
             await a.add_comment(ref, "hello", meta)
         with pytest.raises(ReadOnlyAdapterError):
             await a.update_fields(ref, TaskPatch(add_labels=["x"]), meta)
+
+    async def test_creating_respects_capabilities(self) -> None:
+        from agentic_pm import records
+
+        a = await self.make()
+        if a.capabilities.creates:
+            assert isinstance(a, RecordWriter), "creates: true needs create_task/add_dependency"
+        if records.can_create(a):
+            pytest.skip("adapter creates items; covered by its own tests")
+        meta = AuditMeta(actor="agent", channel=Channel.SYSTEM, reason="contract test")
+        with pytest.raises(CreateNotSupportedError):
+            await records.create_record(a, self.project, NewTask(title="contract test"), meta)

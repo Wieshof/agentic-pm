@@ -10,12 +10,14 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from pydantic import BaseModel
 
+from agentic_pm import records
 from agentic_pm.adapters.base import (
     AuditMeta,
+    NewTask,
     ReadOnlyAdapterError,
     Task,
     TaskPatch,
@@ -26,6 +28,7 @@ from agentic_pm.approvals import DEFAULT_TTL, ApprovalRequest, Signer, snapshot
 from agentic_pm.audit import (
     RiskTier,
     audit_meta_in,
+    classify_new,
     classify_patch,
     configure_signing_key,
     is_allowed,
@@ -46,6 +49,10 @@ class Outcome(BaseModel):
 
 class StaleApproval(RuntimeError):
     pass
+
+
+class ApprovalRequired(PermissionError):
+    """Creating this (a work item, a milestone) needs a lead's approval first."""
 
 
 class Guard:
@@ -94,6 +101,49 @@ class Guard:
         """Low-risk: always allowed (if the project allows writes), always audited."""
         self._require_writes()
         await self.adapter.add_comment(ref, markdown, meta)
+
+    async def create(
+        self,
+        project: str,
+        new: NewTask,
+        meta: AuditMeta,
+        *,
+        fields: records.Fields | None = None,
+    ) -> Task:
+        """Create a record or task. Records (risk, decision, …) are low-risk and audited.
+        Work items and milestones run only as part of something a lead approved
+        (`meta.approved_by`), e.g. a plan draft."""
+        self._require_writes()
+        lead_approved = meta.approved_by in self.cfg.leads_of(meta.source)
+        if not is_allowed(classify_new(new), meta) and not lead_approved:
+            raise ApprovalRequired(
+                f"creating '{new.title}' needs a lead's approval (draft it first)"
+            )
+        return await records.create_record(
+            self.adapter, project, new, meta, cfg=self.cfg, fields=fields
+        )
+
+    async def milestone(
+        self,
+        project: str,
+        title: str,
+        meta: AuditMeta,
+        *,
+        due: date | None = None,
+        description: str = "",
+    ) -> str:
+        """A milestone changes the plan: only as part of something a lead approved."""
+        self._require_writes()
+        if meta.approved_by not in self.cfg.leads_of(meta.source):
+            raise ApprovalRequired(f"creating milestone '{title}' needs a lead's approval")
+        return await records.ensure_milestone(
+            self.adapter, project, title, meta, due=due, description=description, cfg=self.cfg
+        )
+
+    async def link(self, blocker: TaskRef, blocked: TaskRef, meta: AuditMeta) -> None:
+        """Low-risk: `blocker` must finish before `blocked` can start. Audited."""
+        self._require_writes()
+        await records.add_dependency(self.adapter, blocker, blocked, meta)
 
     async def propose(
         self, ref: TaskRef, patch: TaskPatch, meta: AuditMeta, *, owner_confirmed: bool = False

@@ -10,12 +10,15 @@ from agentic_pm.adapters.base import (
     AuditMeta,
     Comment,
     Edge,
+    EdgeKind,
     EventHandler,
+    NewTask,
     ReadOnlyAdapterError,
     Task,
     TaskNotFoundError,
     TaskPatch,
     TaskRef,
+    TaskStatus,
     TrackerEvent,
     TrackerEventKind,
     Unsubscribe,
@@ -34,6 +37,8 @@ class InMemoryTracker:
         hierarchy=True,
         events="webhook",
         writes=True,
+        creates=True,
+        records="label",
     )
 
     def __init__(
@@ -103,6 +108,41 @@ class InMemoryTracker:
         await self._emit(TrackerEventKind.UPDATED, ref, sorted(update))
         await self.add_comment(ref, f"Updated fields: {', '.join(sorted(update))}", meta)
         return self._tasks[str(ref)].model_copy(deep=True)
+
+    async def create_task(self, project: str, new: NewTask, meta: AuditMeta) -> Task:
+        self._check_writes()
+        for other in [*new.blocked_by, *([new.parent] if new.parent else [])]:
+            self._require(other)
+        numbers = [int(t.ref.id) for t in self._tasks.values() if t.ref.id.isdigit()]
+        ref = TaskRef(tracker=self.name, project=project, id=str(max(numbers, default=0) + 1))
+        footer = render_audit_footer(meta, signing_key=self.signing_key)
+        task = Task(
+            ref=ref,
+            title=new.title,
+            status=TaskStatus.OPEN,
+            assignees=list(new.assignees),
+            due=new.due,
+            estimate_hours=new.estimate_hours,
+            labels=list(new.labels),
+            milestone=new.milestone,
+            description=f"{new.description}\n\n{footer}".lstrip(),
+            updated_at=datetime.now(UTC),
+        )
+        self._tasks[str(ref)] = task
+        self._edges += [Edge(source=b, target=ref) for b in new.blocked_by]
+        if new.parent:
+            self._edges.append(Edge(source=new.parent, target=ref, kind=EdgeKind.PARENT_OF))
+        await self._emit(TrackerEventKind.CREATED, ref, ["created"])
+        return task.model_copy(deep=True)
+
+    async def add_dependency(self, blocker: TaskRef, blocked: TaskRef, meta: AuditMeta) -> None:
+        self._check_writes()
+        self._require(blocker)
+        self._require(blocked)
+        edge = Edge(source=blocker, target=blocked)
+        if edge not in self._edges:
+            self._edges.append(edge)
+            await self._emit(TrackerEventKind.LINKED, blocked, ["dependencies"])
 
     def subscribe(self, handler: EventHandler) -> Unsubscribe:
         self._handlers.append(handler)

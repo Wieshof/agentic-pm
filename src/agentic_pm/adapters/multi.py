@@ -22,12 +22,16 @@ from __future__ import annotations
 import os
 import re
 from collections.abc import Mapping
+from datetime import date
 from typing import TYPE_CHECKING
 
 from agentic_pm.adapters.base import (
     AuditMeta,
+    CreateNotSupportedError,
     Edge,
     EventHandler,
+    NewTask,
+    RecordWriter,
     Task,
     TaskNotFoundError,
     TaskPatch,
@@ -67,6 +71,8 @@ def _weakest(caps: list[Capabilities]) -> Capabilities:
     data["hierarchy"] = all(c.hierarchy for c in caps)
     data["events"] = "webhook" if all(c.events == "webhook" for c in caps) else "polling"
     data["writes"] = any(c.writes for c in caps)
+    data["creates"] = any(c.creates and c.writes for c in caps)
+    data["records"] = first.records if all(c.records == first.records for c in caps) else "none"
     return Capabilities.model_validate(data)
 
 
@@ -202,9 +208,13 @@ class MultiTracker:
     def guard(self, ref: TaskRef, text: str, meta: AuditMeta) -> str:
         """Refuse a write that would carry information across a boundary. Returns the source."""
         key, _ = self._adapter(ref)
+        self._guard_text(key, ref.label, text, meta)
+        return key
+
+    def _guard_text(self, key: str, ref_label: str, text: str, meta: AuditMeta) -> None:
         if meta.source != key:
             raise IsolationError(
-                f"write to {ref.label} acts for source '{meta.source}', not '{key}'; refused"
+                f"write to {ref_label} acts for source '{meta.source}', not '{key}'; refused"
             )
         target_strict = self.cfg.is_strict(key)
         folded = text.casefold()
@@ -212,16 +222,15 @@ class MultiTracker:
             if other == key or not (target_strict or self.cfg.is_strict(other)):
                 continue
             if re.search(rf"(?<![\w-]){re.escape(other)}(?:#|:)", text):
-                raise IsolationError(f"text for {ref.label} mentions source '{other}'; refused")
+                raise IsolationError(f"text for {ref_label} mentions source '{other}'; refused")
             if any(title in folded for title in self._titles.get(other, ())):
                 raise IsolationError(
-                    f"text for {ref.label} quotes a task title from source '{other}'; refused"
+                    f"text for {ref_label} quotes a task title from source '{other}'; refused"
                 )
-        return key
 
-    async def _load_titles(self, ref: TaskRef) -> None:
+    async def _load_titles(self, ref: TaskRef | str) -> None:
         """Know every other source's open titles before writing, not only those read so far."""
-        key, _ = self._adapter(ref)
+        key = ref if isinstance(ref, str) else self._adapter(ref)[0]
         for other, adapter in self.adapters.items():
             if other == key or other in self._titles_loaded:
                 continue
@@ -243,6 +252,70 @@ class MultiTracker:
             ref, " ".join([*patch.add_labels, *patch.remove_labels, meta.reason]), meta
         )
         return self._task(await self.adapters[key].update_fields(ref.bare(), patch, meta), key)
+
+    def _source_for_project(self, project: str) -> str:
+        if project in self.adapters:
+            return project
+        keys = [k for k in self.adapters if self.cfg.sources[k].project == project]
+        if len(keys) != 1:
+            raise TaskNotFoundError(f"{project}: name one configured source")
+        return keys[0]
+
+    def _writer(self, key: str) -> RecordWriter:
+        adapter = self.adapters[key]
+        if not isinstance(adapter, RecordWriter) or not adapter.capabilities.creates:
+            raise CreateNotSupportedError(f"agent-pm can't create items in source '{key}' yet")
+        return adapter
+
+    def _same_source(self, key: str, refs: list[TaskRef]) -> list[TaskRef]:
+        out = []
+        for ref in refs:
+            other, _ = self._adapter(ref)
+            if other != key:
+                # Links between sources are seams (ADR-0006), never tracker links.
+                raise IsolationError(f"{ref.label} is in source '{other}', not '{key}'; refused")
+            out.append(ref.bare())
+        return out
+
+    async def create_task(self, project: str, new: NewTask, meta: AuditMeta) -> Task:
+        key = self._source_for_project(project)
+        await self._load_titles(key)
+        text = " ".join([new.title, new.description, *new.labels, new.milestone or "", meta.reason])
+        self._guard_text(key, f"a new item in '{key}'", text, meta)
+        bare = new.model_copy(
+            update={
+                "blocked_by": self._same_source(key, new.blocked_by),
+                "parent": self._same_source(key, [new.parent])[0] if new.parent else None,
+            }
+        )
+        created = await self._writer(key).create_task(self.cfg.sources[key].project, bare, meta)
+        return self._task(created, key)
+
+    async def create_milestone(
+        self, project: str, title: str, due: date | None, description: str, meta: AuditMeta
+    ) -> str:
+        from agentic_pm.records import ensure_milestone
+
+        key = self._source_for_project(project)
+        await self._load_titles(key)
+        self._guard_text(
+            key, f"a milestone in '{key}'", f"{title} {description} {meta.reason}", meta
+        )
+        return await ensure_milestone(
+            self.adapters[key],
+            self.cfg.sources[key].project,
+            title,
+            meta,
+            due=due,
+            description=description,
+            cfg=self.cfg,
+        )
+
+    async def add_dependency(self, blocker: TaskRef, blocked: TaskRef, meta: AuditMeta) -> None:
+        key, _ = self._adapter(blocked)
+        a, b = self._same_source(key, [blocker, blocked])
+        self._guard_text(key, blocked.label, meta.reason, meta)
+        await self._writer(key).add_dependency(a, b, meta)
 
     def subscribe(self, handler: EventHandler) -> Unsubscribe:
         stops: list[Unsubscribe] = []

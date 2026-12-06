@@ -259,6 +259,31 @@ class Project(_Strict):
         description="Tracker logins the agent writes with (service accounts). Webhooks "
         "caused by these accounts are ignored to prevent self-triggering loops.",
     )
+    record_labels: dict[str, str] = Field(
+        default_factory=dict,
+        description="Labels that mark PM records (ADR-0003), if your team already uses other "
+        "ones, e.g. {risk: 'kind/risk'}. Default: type:risk, type:decision, type:change-request, "
+        "…",
+    )
+
+    @model_validator(mode="after")
+    def _record_labels(self) -> Self:
+        from agentic_pm.adapters.base import RecordType
+
+        known = {k.value for k in RecordType}
+        if unknown := sorted(set(self.record_labels) - known):
+            raise ValueError(
+                f"record_labels: unknown record type {', '.join(unknown)} "
+                f"(known: {', '.join(sorted(known))})"
+            )
+        labels = [v.strip() for v in self.record_labels.values()]
+        if any(not v or len(v) > 50 for v in labels):
+            raise ValueError("record_labels: every label needs 1 to 50 characters")
+        defaults = {f"type:{k}" for k in known if k not in self.record_labels}
+        folded = [v.casefold() for v in labels] + [d.casefold() for d in defaults]
+        if len(folded) != len(set(folded)):
+            raise ValueError("record_labels: two record types share a label")
+        return self
 
 
 SourceKey = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_-]{0,31}$")]

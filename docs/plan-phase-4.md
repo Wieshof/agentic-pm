@@ -2,7 +2,7 @@
 
 🇬🇧 English · 🇩🇪 [Deutsch](de/plan-phase-4.md)
 
-- **Status:** agreed, not started
+- **Status:** in progress: 4.0a built, 4.0 partly built
 - **Date:** 2026-11-17
 - **Issues:** #48 #49 #50 #51 #52 #54 #55, #69 (several trackers, split from #59, done) and #70 (#53 deferred)
 
@@ -40,6 +40,8 @@ The agent works across several trackers without mirroring tickets. It's a transl
   - An OpenProject milestone waiting on a GitHub milestone shows a forecast and buffer on both sides.
 
 ### 4.0 Foundation: creating records
+
+> **Status:** partly built ([records](records.md)). Done: the protocol, the `creates` / `records` capabilities, the record layer with the editable block and `record_labels`, the guard tiers for creating, isolation across sources, and GitHub (issues, links, sub-issues, milestones). Still open: approvals for a whole plan draft, spreadsheet sheets and the repo writer.
 
 Everything in Phase 4 creates things. Today the agent can only comment on and update existing tasks, and only on GitHub.
 

@@ -13,6 +13,7 @@ project:
   allow_writes: false        # opt-in (Phase 2): comments, how-tos, approved changes
   agent_email: pm@example.com     # replies about a task go to pm+<id>@example.com
   control_plane_url: https://pm.example.com  # approval links and webhook endpoint
+  # record_labels: {risk: kind/risk}  # only if your team marks risks, decisions … differently (docs/records.md)
 
 # Several trackers (clients, departments)? Replace project.tracker / project.repo
 # with sources: and keep the team-wide settings above (docs/sources.md):

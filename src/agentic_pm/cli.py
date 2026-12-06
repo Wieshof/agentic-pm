@@ -65,6 +65,11 @@ def _validate(path: str) -> int:
             print(f"    credentials: {token} (falls back to the shared token if unset)")
     else:
         print(f"✓ {path}: {len(cfg.people)} people, tracker={cfg.project.tracker}")
+    if cfg.project.record_labels:
+        from agentic_pm.records import record_labels
+
+        labels = ", ".join(f"{k.value} → {v}" for k, v in record_labels(cfg).items())
+        print(f"  record labels: {labels}")
     from agentic_pm import i18n
 
     ticket_langs = {cfg.ticket_language_of(k) for k in cfg.sources or [None]}

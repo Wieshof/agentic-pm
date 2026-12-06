@@ -12,12 +12,13 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 CATALOG_FILE = Path(__file__).with_name("catalog.yaml")
 
 DependencySupport = Literal["native", "relation", "convention", "none"]
 FieldSupport = Literal["native", "field", "none"]
+RecordSupport = Literal["native", "custom_field", "label", "sheet", "none"]
 
 
 class Capabilities(BaseModel):
@@ -32,6 +33,12 @@ class Capabilities(BaseModel):
     hierarchy: bool
     events: Literal["webhook", "polling"]
     writes: bool = False
+    creates: bool = Field(
+        default=False, description="agent-pm can create items here (still needs writes on)"
+    )
+    records: RecordSupport = Field(
+        default="none", description="How PM records (risk, decision, …) are kept (ADR-0003)"
+    )
 
 
 class CatalogEntry(Capabilities):
@@ -74,15 +81,19 @@ _SYMBOL = {
     "polling": "🔄",
     "official": "✅",
     "community": "👥",
+    "custom_field": "🧩",
+    "label": "🏷️",
+    "sheet": "📄",
 }
+CREATES = "✍️"
 _HEAD = {
     "en": (
         "| Tracker | Status | Tier | Dependencies | Estimates | Due dates | Multi-assignee "
-        "| Events | MCP | API · Auth | Notes |"
+        "| Events | PM records | MCP | API · Auth | Notes |"
     ),
     "de": (
         "| Tracker | Status | Stufe | Abhängigkeiten | Schätzung | Fälligkeit | Mehrere Zuständige "
-        "| Ereignisse | MCP | API · Auth | Hinweise |"
+        "| Ereignisse | PM-Einträge | MCP | API · Auth | Hinweise |"
     ),
 }
 _STATUS = {
@@ -95,7 +106,7 @@ MATRIX_END = "<!-- tracker-matrix:end -->"
 
 
 def render_matrix(lang: Literal["en", "de"], repo_url: str | None = None) -> str:
-    rows = [_HEAD[lang], "|" + "---|" * 11]
+    rows = [_HEAD[lang], "|" + "---|" * 12]
     entries = sorted(
         load_catalog().values(), key=lambda e: (e.status != "available", e.tier, e.name)
     )
@@ -111,7 +122,8 @@ def render_matrix(lang: Literal["en", "de"], repo_url: str | None = None) -> str
         rows.append(
             f"| **{e.name}** | {status} | {e.tier} | {_SYMBOL[e.dependencies]} | "
             f"{_SYMBOL[e.estimates]} | {_SYMBOL[e.due_dates]} | "
-            f"{'✅' if e.multi_assignee else NONE} | {_SYMBOL[e.events]} | {_SYMBOL[e.mcp]} | "
+            f"{'✅' if e.multi_assignee else NONE} | {_SYMBOL[e.events]} | "
+            f"{_SYMBOL[e.records]}{' ' + CREATES if e.creates else ''} | {_SYMBOL[e.mcp]} | "
             f"{e.api} · {e.auth} | {note} |"
         )
     return "\n".join(rows)

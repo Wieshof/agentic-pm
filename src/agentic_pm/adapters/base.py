@@ -111,6 +111,34 @@ class TaskPatch(_Model):
     remove_labels: list[str] = []
 
 
+class RecordType(StrEnum):
+    """PM records kept in the tracker (ADR-0003); label `type:<value>` where not native."""
+
+    MILESTONE = "milestone"
+    RISK = "risk"
+    ASSUMPTION = "assumption"
+    ISSUE = "issue"
+    DEPENDENCY = "dependency"
+    CHANGE_REQUEST = "change-request"
+    DECISION = "decision"
+    PLAN_DRAFT = "plan-draft"
+
+
+class NewTask(_Model):
+    """A task or record to create. Text fields are written as given (the caller checks them)."""
+
+    title: str = Field(min_length=1, max_length=256)
+    description: str = ""
+    type: RecordType | None = Field(default=None, description="None for a plain work item")
+    labels: list[str] = []
+    assignees: list[str] = Field(default_factory=list, description="Tracker logins")
+    due: date | None = None
+    estimate_hours: float | None = Field(default=None, ge=0)
+    milestone: str | None = Field(default=None, description="Existing milestone name")
+    parent: TaskRef | None = None
+    blocked_by: list[TaskRef] = []
+
+
 class Channel(StrEnum):
     EMAIL = "email"
     WHATSAPP = "whatsapp"
@@ -166,6 +194,10 @@ class ReadOnlyAdapterError(PermissionError):
     """Raised by adapters that do not (yet) support writes (Phase 1 is read-only)."""
 
 
+class CreateNotSupportedError(ReadOnlyAdapterError):
+    """The tracker can't create items through agent-pm (yet), or writes are off."""
+
+
 CLOSED_STATUSES = frozenset({TaskStatus.DONE, TaskStatus.CLOSED})
 
 
@@ -195,3 +227,23 @@ class TrackerAdapter(Protocol):
     async def update_fields(self, ref: TaskRef, patch: TaskPatch, meta: AuditMeta) -> Task: ...
 
     def subscribe(self, handler: EventHandler) -> Unsubscribe: ...
+
+
+@runtime_checkable
+class RecordWriter(Protocol):
+    """Optional: adapters that can create items (Phase 4). Check `capabilities.creates`."""
+
+    async def create_task(self, project: str, new: NewTask, meta: AuditMeta) -> Task: ...
+
+    async def add_dependency(self, blocker: TaskRef, blocked: TaskRef, meta: AuditMeta) -> None:
+        """`blocker` must finish before `blocked` can start."""
+        ...
+
+
+@runtime_checkable
+class MilestoneWriter(Protocol):
+    """Optional: trackers with native milestones the agent can create (GitHub, …)."""
+
+    async def create_milestone(
+        self, project: str, title: str, due: date | None, description: str, meta: AuditMeta
+    ) -> str: ...
