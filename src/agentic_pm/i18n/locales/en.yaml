@@ -60,6 +60,20 @@ texts:
 
 
       The link works until {expires}. If the task changes before then, I''ll simply ask again. Thanks! 💬'
+    plan_approval_subject: '🙋 Your OK needed: plan draft {label} {title}'
+    plan_approval_body: 'Hi {name},
+
+
+      {actor} drafted a plan: {goal}
+
+
+      It has {milestones} milestones and {items} work items. Nothing is created until a lead approves it.
+
+
+      Have a look and decide here: {url}
+
+
+      The link works until {expires}. If someone edits the draft first, I''ll ask again for the new version. Thanks! 💬'
     why_high: it affects a client deadline or who owns the task
     why_medium: it changes the plan for your task
     pending_comment: '⏳ Proposed: {change}. Waiting for {names} to confirm.'
@@ -273,7 +287,23 @@ texts:
     EXTERNAL_DEPENDENCY: '''{id}'' depends on {dep}, which can''t be checked from here; list that tracker under sources: in team.yaml and write e.g. eng#42 (docs/sources.md)'
     SEAM_UNKNOWN_TARGET: 'waits for ''{target}'', which isn''t a source in team.yaml (write e.g. eng#142 or eng:milestone/v2.0)'
     ISOLATION_BOUNDARY_BLOCKED: 'not followed, because one side is isolated (strict); set `isolation: open` on both sources if they may share dates'
+  plan:
+    title: Plan draft
+    goal: Goal
+    other_items: Other work items
+    questions: Open questions
+    after: after
+    acceptance: Acceptance criteria
+    how_to_edit: 'This is a draft: nothing has been created yet, and a lead approves it by link. To change it, edit the agent-pm-plan block below (the list above is written from it). A changed draft gets a fresh approval request.'
+    pending: '⏳ Plan draft with {milestones} milestones and {items} work items. Waiting for {names} to approve.'
+    created: '✅ Approved by {name}. Created:'
+    declined: 🙅 {name} decided not to go ahead with this plan. Nothing was created.
+    unreadable: '⚠️ I couldn''t read the plan in this draft ({problem}), so nothing was created. Please fix the agent-pm-plan block; I''ll ask again when it''s readable.'
   web:
+    plan_intro: '{actor} drafted a plan in {task}. Approving creates everything below.'
+    plan_changed_note: 'Heads-up: the draft changed after this link was sent. Approving now sends a fresh request for this version instead of creating anything.'
+    changed: The draft was edited after this link was sent, so nothing was created. I've sent a fresh request for the current version. 👍
+    unreadable: The plan in this draft can't be read, so nothing was created. I've left a note on the draft.
     title: Your OK, please
     intro: '{actor} would like to {change} on {task}.'
     why: Why

@@ -26,8 +26,11 @@ from starlette.routing import Route
 
 from agentic_pm import i18n
 from agentic_pm.actions import Guard
-from agentic_pm.approvals import ExpiredToken, InvalidToken
+from agentic_pm.adapters._text import format_hours
+from agentic_pm.adapters.base import Task
+from agentic_pm.approvals import ExpiredToken, InvalidToken, PlanApproval
 from agentic_pm.messages import describe_patch
+from agentic_pm.plans import plan_groups, read_draft
 
 log = logging.getLogger(__name__)
 
@@ -122,13 +125,16 @@ def create_app(
     async def show(request: Request) -> Response:
         token = request.query_params.get("t", "")
         try:
-            req = guard.signer.verify(token) if guard.signer else None
+            any_req = guard.signer.verify_any(token) if guard.signer else None
         except ExpiredToken:
             return _page("agent-pm", f"<p>{_t('en')['expired']}</p>", 410)
         except InvalidToken:
             return _page("agent-pm", f"<p>{_t('en')['invalid']}</p>", 400)
-        if req is None:
+        if any_req is None:
             return _page("agent-pm", "<p>Approvals are not configured.</p>", 503)
+        if isinstance(any_req, PlanApproval):
+            return await show_plan(token, any_req)
+        req = any_req
         lang = cfg.language_of(req.approver)
         t = _t(lang)
         try:
@@ -154,6 +160,65 @@ def create_app(
         )
         return _page(t["title"], body)
 
+    def _task_label(task: Task) -> str:
+        label = f"{task.ref.label} {task.title}"
+        if safe_url(task.url):
+            return f"<a href='{html.escape(str(task.url))}'>{html.escape(label)}</a>"
+        return html.escape(label)
+
+    def _buttons(token: str, t: i18n.Texts) -> str:
+        return (
+            "<form method='post' action='approve'>"
+            f"<input type='hidden' name='t' value='{html.escape(token)}'>"
+            f"<button name='decision' value='approve'>{t['approve']}</button>"
+            f"<button name='decision' value='decline'>{t['decline']}</button></form>"
+        )
+
+    async def show_plan(token: str, req: PlanApproval) -> Response:
+        lang = cfg.language_of(req.approver)
+        t = _t(lang)
+        try:
+            draft = await guard.adapter.get_task(req.ref)
+        except Exception:
+            return _page(t["title"], f"<p>{t['error']}</p>", 502)
+        plan = read_draft(draft.description)
+        pt = i18n.texts("plan", lang)
+        actor = cfg.display_name(req.actor) if req.actor in cfg.people else req.actor
+        intro = t["plan_intro"].format(actor=html.escape(actor), task=_task_label(draft))
+        parts = [
+            f"<h2>{t['title']}, {html.escape(cfg.display_name(req.approver))} 👋</h2>",
+            f"<div class='card'><p>{intro}</p>",
+        ]
+        if plan is None:
+            parts.append(f"<p>{t['unreadable']}</p></div>")
+            return _page(t["title"], "".join(parts))
+        if plan.digest() != req.digest:
+            parts.append(f"<p><strong>{t['plan_changed_note']}</strong></p>")
+        parts.append(f"<p><strong>{pt['goal']}:</strong> {html.escape(plan.goal)}</p>")
+        for group, items in plan_groups(plan, pt["other_items"]):
+            parts.append(f"<h3>{html.escape(group)}</h3><ul>" if group else "<ul>")
+            for item in items:
+                bits = [html.escape(item.title)]
+                if item.owner:
+                    bits.append(
+                        html.escape(
+                            cfg.display_name(item.owner) if item.owner in cfg.people else item.owner
+                        )
+                    )
+                if item.estimate_hours:
+                    bits.append(format_hours(item.estimate_hours))
+                if item.due:
+                    bits.append(item.due.isoformat())
+                parts.append(f"<li>{' · '.join(bits)}</li>")
+            parts.append("</ul>")
+        if plan.questions:
+            parts.append(f"<h3>{html.escape(pt['questions'])}</h3><ul>")
+            parts += [f"<li>{html.escape(q)}</li>" for q in plan.questions]
+            parts.append("</ul>")
+        parts.append(f"<p><strong>{t['why']}:</strong> {html.escape(req.reason)}</p></div>")
+        parts.append(_buttons(token, t))
+        return _page(t["title"], "".join(parts))
+
     async def decide(request: Request) -> Response:
         if guard.signer is None:
             return _page("agent-pm", "<p>Approvals are not configured.</p>", 503)
@@ -166,14 +231,15 @@ def create_app(
         if decision not in ("approve", "decline"):
             return _page("agent-pm", f"<p>{_t('en')['invalid']}</p>", 400)
         try:  # check the link before anything changes, never after
-            req = guard.signer.verify(token)
+            req = guard.signer.verify_any(token)
         except ExpiredToken:
             return _page("agent-pm", f"<p>{_t('en')['expired']}</p>", 410)
         except InvalidToken:
             return _page("agent-pm", f"<p>{_t('en')['invalid']}</p>", 400)
         t = _t(cfg.language_of(req.approver))
+        decide_fn = guard.decide_plan if isinstance(req, PlanApproval) else guard.decide
         try:
-            outcome = await guard.decide(token, approve=decision == "approve")
+            outcome = await decide_fn(token, approve=decision == "approve")
         except ExpiredToken:  # ran out in the moment between both checks
             return _page("agent-pm", f"<p>{_t('en')['expired']}</p>", 410)
         except Exception:

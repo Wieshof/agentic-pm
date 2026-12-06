@@ -4,7 +4,7 @@
 
 From Phase 4 on, the agent keeps a project's records: risks, decisions, change requests, plan drafts and milestones. It keeps them **in your tracker**, as ordinary items your team can read and edit without the agent ([ADR-0003](adr/0003-pm-records-without-a-database.md)). There is no agent database.
 
-> **Status:** the foundation (step 4.0) is built. GitHub can create items, links and milestones. The features that use it come next: plan drafts from a goal, the RAID register and change control ([Phase 4 plan](plan-phase-4.md)).
+> **Status:** the foundation (step 4.0) is built, with plan drafts approved by one link. GitHub can create items, links and milestones. The features that use it come next: a plan drafted from a goal, the RAID register and change control ([Phase 4 plan](plan-phase-4.md)).
 
 ## How a record looks
 
@@ -56,6 +56,26 @@ Creating follows the same tiers as every other change ([what it may change](guar
 Every created item carries the signed audit footer in its description: who caused it, through which channel and why. The webhook for an item the agent created itself is ignored, so it never reacts to its own writes.
 
 With several trackers ([sources](sources.md)), an item is created in exactly one source. Its title and text are checked like every other write: nothing about a `strict` source ends up anywhere else, and links between sources stay seams, never tracker links.
+
+## Plan drafts
+
+A plan can have dozens of items, too many for one approval link each. So the agent writes the whole plan as **one** `type:plan-draft` item:
+
+- At the top, the plan for people to read: goal, milestones, work items with owner, estimate and date, and open questions.
+- Below it, an `agent-pm-plan` block with the same plan as YAML. This block is what gets created.
+
+The leads get one link. The approval page shows the plan as it is in the YAML block right now, so you always see exactly what would be created. Looking at the page never changes anything.
+
+| What happens | Result |
+|--------------|--------|
+| A lead approves | Milestones first, then the work items in dependency order, with owners, estimates, dates and links. The draft gets a list of everything created and is closed. |
+| A lead declines | Nothing is created, and the link is used up for everyone. |
+| Someone edited the YAML after the link was sent | Nothing is created. The leads get a fresh link for the current version. |
+| The YAML can't be read anymore | Nothing is created. A note on the draft says what's wrong. |
+| The tracker failed halfway | Approve again: what already exists is reused, the rest is created. Nothing is created twice. |
+| The approver is no longer a lead | Nothing is created. |
+
+The link only carries the draft and a hash of its plan, so it stays short however big the plan is. Owners are matched by their `team.yaml` handle; someone who doesn't belong to the source stays unassigned.
 
 ## Which trackers can create
 

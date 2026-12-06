@@ -41,7 +41,7 @@ The agent works across several trackers without mirroring tickets. It's a transl
 
 ### 4.0 Foundation: creating records
 
-> **Status:** partly built ([records](records.md)). Done: the protocol, the `creates` / `records` capabilities, the record layer with the editable block and `record_labels`, the guard tiers for creating, isolation across sources, and GitHub (issues, links, sub-issues, milestones). Still open: approvals for a whole plan draft, spreadsheet sheets and the repo writer.
+> **Status:** partly built ([records](records.md)). Done: the protocol, the `creates` / `records` capabilities, the record layer with the editable block and `record_labels`, the guard tiers for creating, isolation across sources, GitHub (issues, links, sub-issues, milestones), and plan drafts approved with one link (content hash, fresh request after edits, resumable). Still open: spreadsheet sheets and the repo writer.
 
 Everything in Phase 4 creates things. Today the agent can only comment on and update existing tasks, and only on GitHub.
 

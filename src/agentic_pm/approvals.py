@@ -16,7 +16,7 @@ import hmac
 import json
 import os
 import time
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ValidationError
 
@@ -52,6 +52,25 @@ class ApprovalRequest(BaseModel):
             [str(self.ref), self.patch.model_dump(mode="json"), self.reason, self.exp],
             sort_keys=True,
         )
+        return hashlib.sha256(raw.encode()).hexdigest()[:12]
+
+
+class PlanApproval(BaseModel):
+    """A whole plan draft, approved by one lead. Carries only the draft and its hash."""
+
+    v: int = 2
+    kind: Literal["plan"] = "plan"
+    ref: TaskRef
+    digest: str
+    reason: str
+    actor: str
+    channel: Channel
+    approver: str
+    exp: int
+
+    @property
+    def request_id(self) -> str:
+        raw = json.dumps(["plan", str(self.ref), self.digest, self.exp])
         return hashlib.sha256(raw.encode()).hexdigest()[:12]
 
 
@@ -101,12 +120,13 @@ class Signer:
     def now(self) -> int:
         return int(self._clock())
 
-    def sign(self, request: ApprovalRequest) -> str:
+    def sign(self, request: ApprovalRequest | PlanApproval) -> str:
         body = _b64(request.model_dump_json().encode())
         sig = _b64(hmac.new(self._key, body.encode(), hashlib.sha256).digest())
         return f"{body}.{sig}"
 
-    def verify(self, token: str) -> ApprovalRequest:
+    def verify_any(self, token: str) -> ApprovalRequest | PlanApproval:
+        """A field change or a plan draft, whichever this token signs."""
         try:
             body, sig = token.split(".", 1)
         except ValueError:
@@ -115,9 +135,26 @@ class Signer:
         if not hmac.compare_digest(sig, expected):
             raise InvalidToken("signature mismatch")
         try:
-            request = ApprovalRequest.model_validate_json(_unb64(body))
+            data = json.loads(_unb64(body))
+            request: ApprovalRequest | PlanApproval = (
+                PlanApproval.model_validate(data)
+                if isinstance(data, dict) and data.get("kind") == "plan"
+                else ApprovalRequest.model_validate(data)
+            )
         except (ValidationError, ValueError) as e:
             raise InvalidToken("unreadable token") from e
         if request.exp < self.now():
             raise ExpiredToken("this approval link has expired")
+        return request
+
+    def verify(self, token: str) -> ApprovalRequest:
+        request = self.verify_any(token)
+        if not isinstance(request, ApprovalRequest):
+            raise InvalidToken("this link approves a plan draft, not a change")
+        return request
+
+    def verify_plan(self, token: str) -> PlanApproval:
+        request = self.verify_any(token)
+        if not isinstance(request, PlanApproval):
+            raise InvalidToken("this link approves a change, not a plan draft")
         return request

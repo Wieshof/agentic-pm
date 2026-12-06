@@ -41,7 +41,7 @@ Der Agent arbeitet über mehrere Tracker hinweg, ohne Tickets zu spiegeln. Er is
 
 ### 4.0 Grundlage: Einträge anlegen
 
-> **Stand:** teilweise gebaut ([Einträge](records.md)). Fertig: das Protokoll, die Fähigkeiten `creates` / `records`, die Eintragsschicht mit dem bearbeitbaren Block und `record_labels`, die Freigabestufen fürs Anlegen, die Trennung zwischen Quellen und GitHub (Issues, Verknüpfungen, Sub-Issues, Meilensteine). Noch offen: Freigaben für einen ganzen Planentwurf, Tabellenblätter und das Schreiben ins Repository.
+> **Stand:** teilweise gebaut ([Einträge](records.md)). Fertig: das Protokoll, die Fähigkeiten `creates` / `records`, die Eintragsschicht mit dem bearbeitbaren Block und `record_labels`, die Freigabestufen fürs Anlegen, die Trennung zwischen Quellen GitHub (Issues, Verknüpfungen, Sub-Issues, Meilensteine) und Planentwürfe mit einem einzigen Freigabelink (Inhalts-Hash, neue Anfrage nach Änderungen, wiederaufnehmbar). Noch offen: Tabellenblätter und das Schreiben ins Repository.
 
 In Phase 4 legt fast alles etwas an. Heute kann der Agent nur bestehende Aufgaben kommentieren und ändern, und das nur bei GitHub.
 

@@ -4,7 +4,7 @@
 
 Ab Phase 4 führt der Agent die Einträge eines Projekts: Risiken, Entscheidungen, Änderungsanträge, Planentwürfe und Meilensteine. Er führt sie **in Deinem Tracker**, als ganz normale Einträge, die Dein Team auch ohne den Agenten lesen und bearbeiten kann ([ADR-0003](../adr/0003-pm-records-without-a-database.de.md)). Eine Datenbank des Agenten gibt es nicht.
 
-> **Stand:** Die Grundlage (Schritt 4.0) ist gebaut. Bei GitHub kann er Einträge, Verknüpfungen und Meilensteine anlegen. Als Nächstes kommen die Funktionen, die darauf aufbauen: Planentwürfe aus einem Ziel, das RAID-Register und die Änderungssteuerung ([Plan für Phase 4](plan-phase-4.md)).
+> **Stand:** Die Grundlage (Schritt 4.0) ist gebaut, auch Planentwürfe mit einem einzigen Freigabelink. Bei GitHub kann er Einträge, Verknüpfungen und Meilensteine anlegen. Als Nächstes kommen die Funktionen, die darauf aufbauen: ein aus einem Ziel entworfener Plan, das RAID-Register und die Änderungssteuerung ([Plan für Phase 4](plan-phase-4.md)).
 
 ## Wie ein Eintrag aussieht
 
@@ -56,6 +56,26 @@ Für das Anlegen gelten dieselben Stufen wie für jede andere Änderung ([was er
 Jeder angelegte Eintrag trägt in der Beschreibung die signierte Protokollzeile: wer ihn ausgelöst hat, über welchen Kanal und warum. Den Webhook für einen Eintrag, den der Agent selbst angelegt hat, ignoriert er, damit er nie auf seine eigenen Änderungen reagiert.
 
 Bei mehreren Trackern ([Quellen](sources.md)) entsteht ein Eintrag in genau einer Quelle. Titel und Text werden geprüft wie bei jeder anderen Änderung: Nichts über eine `strict`-Quelle landet anderswo, und Verbindungen zwischen Quellen bleiben Nahtstellen, nie Verknüpfungen im Tracker.
+
+## Planentwürfe
+
+Ein Plan kann Dutzende Einträge haben, zu viele für je einen Freigabelink. Deshalb schreibt der Agent den ganzen Plan als **einen** Eintrag `type:plan-draft`:
+
+- Oben steht der Plan zum Lesen: Ziel, Meilensteine, Arbeitspakete mit Zuständigen, Schätzung und Termin, und offene Fragen.
+- Darunter steht ein `agent-pm-plan`-Block mit demselben Plan als YAML. Angelegt wird, was in diesem Block steht.
+
+Die Teamleitungen bekommen einen einzigen Link. Die Freigabeseite zeigt den Plan so, wie er gerade im YAML-Block steht, Du siehst also immer genau das, was angelegt würde. Das Ansehen der Seite ändert nie etwas.
+
+| Was passiert | Ergebnis |
+|--------------|----------|
+| Eine Teamleitung gibt frei | Zuerst die Meilensteine, dann die Arbeitspakete in der Reihenfolge ihrer Abhängigkeiten, mit Zuständigen, Schätzungen, Terminen und Verknüpfungen. Der Entwurf bekommt eine Liste von allem, was angelegt wurde, und wird geschlossen. |
+| Eine Teamleitung lehnt ab | Nichts wird angelegt, und der Link ist für alle verbraucht. |
+| Jemand hat das YAML nach dem Versand des Links bearbeitet | Nichts wird angelegt. Die Teamleitungen bekommen einen neuen Link für die aktuelle Fassung. |
+| Das YAML ist nicht mehr lesbar | Nichts wird angelegt. Ein Hinweis am Entwurf sagt, was nicht stimmt. |
+| Der Tracker ist mittendrin ausgefallen | Gib einfach noch einmal frei: Was schon da ist, wird weiterverwendet, der Rest angelegt. Nichts entsteht doppelt. |
+| Wer freigibt, ist keine Teamleitung mehr | Nichts wird angelegt. |
+
+Der Link trägt nur den Entwurf und einen Hash seines Plans, deshalb bleibt er kurz, egal wie groß der Plan ist. Zuständige werden über ihr Kürzel aus der `team.yaml` zugeordnet; wer nicht zur Quelle gehört, bleibt ohne Zuständigkeit.
 
 ## Welche Tracker anlegen können
 

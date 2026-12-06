@@ -164,6 +164,10 @@ class AuditMeta(_Model):
         default=None,
         description="Source the write acts for (ADR-0006); must match the target's source",
     )
+    item_key: str | None = Field(
+        default=None,
+        description="Which part of an approved plan this item is (plan drafts resume by it)",
+    )
 
 
 class TrackerEventKind(StrEnum):

@@ -60,6 +60,20 @@ texts:
 
 
       Der Link gilt bis {expires}. Ändert sich die Aufgabe vorher, frage ich einfach neu. Danke! 💬'
+    plan_approval_subject: '🙋 Dein OK gebraucht: Planentwurf {label} {title}'
+    plan_approval_body: 'Hallo {name},
+
+
+      {actor} hat einen Plan entworfen: {goal}
+
+
+      Er hat {milestones} Meilensteine und {items} Arbeitspakete. Angelegt wird erst, wenn eine Teamleitung ihn freigibt.
+
+
+      Hier kannst Du ihn Dir ansehen und entscheiden: {url}
+
+
+      Der Link gilt bis {expires}. Bearbeitet jemand den Entwurf vorher, frage ich für die neue Fassung neu. Danke! 💬'
     why_high: es einen Kundentermin betrifft oder wer die Aufgabe verantwortet
     why_medium: es den Plan für Deine Aufgabe ändert
     pending_comment: '⏳ Vorschlag: {change}. Wartet auf die Bestätigung von {names}.'
@@ -273,7 +287,23 @@ texts:
     EXTERNAL_DEPENDENCY: '''{id}'' hängt von {dep} ab, das kann ich von hier aus nicht prüfen; trag den Tracker unter sources: in team.yaml ein und schreib z. B. eng#42 (docs/de/sources.md)'
     SEAM_UNKNOWN_TARGET: 'wartet auf „{target}“, das ist aber keine Quelle in team.yaml (schreib z. B. eng#142 oder eng:milestone/v2.0)'
     ISOLATION_BOUNDARY_BLOCKED: 'nicht verfolgt, weil eine Seite abgeschottet ist (strict); setz `isolation: open` bei beiden Quellen, wenn sie Termine teilen dürfen'
+  plan:
+    title: Planentwurf
+    goal: Ziel
+    other_items: Weitere Arbeitspakete
+    questions: Offene Fragen
+    after: nach
+    acceptance: Abnahmekriterien
+    how_to_edit: 'Das ist ein Entwurf: Noch ist nichts angelegt, und eine Teamleitung gibt ihn per Link frei. Zum Ändern bearbeitest Du den agent-pm-plan-Block unten (die Liste oben wird daraus geschrieben). Ein geänderter Entwurf bekommt eine neue Freigabeanfrage.'
+    pending: '⏳ Planentwurf mit {milestones} Meilensteinen und {items} Arbeitspaketen. Wartet auf die Freigabe von {names}.'
+    created: '✅ Freigegeben von {name}. Angelegt:'
+    declined: 🙅 {name} hat sich gegen diesen Plan entschieden. Es wurde nichts angelegt.
+    unreadable: '⚠️ Den Plan in diesem Entwurf konnte ich nicht lesen ({problem}), deshalb wurde nichts angelegt. Bitte korrigier den agent-pm-plan-Block; ich frage neu, sobald er lesbar ist.'
   web:
+    plan_intro: '{actor} hat in {task} einen Plan entworfen. Mit der Freigabe wird alles unten angelegt.'
+    plan_changed_note: 'Achtung: Der Entwurf hat sich geändert, nachdem dieser Link verschickt wurde. Eine Freigabe schickt jetzt eine neue Anfrage für diese Fassung, statt etwas anzulegen.'
+    changed: Der Entwurf wurde bearbeitet, nachdem dieser Link verschickt wurde, deshalb wurde nichts angelegt. Ich habe eine neue Anfrage für die aktuelle Fassung verschickt. 👍
+    unreadable: Der Plan in diesem Entwurf ist nicht lesbar, deshalb wurde nichts angelegt. Ich habe einen Hinweis am Entwurf hinterlassen.
     title: Dein OK, bitte
     intro: '{actor} möchte bei {task} {change}.'
     why: Grund

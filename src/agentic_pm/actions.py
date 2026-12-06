@@ -14,17 +14,20 @@ from datetime import UTC, date, datetime
 
 from pydantic import BaseModel
 
-from agentic_pm import records
+from agentic_pm import i18n, records
 from agentic_pm.adapters.base import (
+    CLOSED_STATUSES,
     AuditMeta,
     NewTask,
     ReadOnlyAdapterError,
+    RecordType,
     Task,
     TaskPatch,
     TaskRef,
+    TaskStatus,
     TrackerAdapter,
 )
-from agentic_pm.approvals import DEFAULT_TTL, ApprovalRequest, Signer, snapshot
+from agentic_pm.approvals import DEFAULT_TTL, ApprovalRequest, PlanApproval, Signer, snapshot
 from agentic_pm.audit import (
     RiskTier,
     audit_meta_in,
@@ -34,17 +37,22 @@ from agentic_pm.audit import (
     is_allowed,
 )
 from agentic_pm.config.team import TeamConfig
+from agentic_pm.knowledge import inert
 from agentic_pm.messages import describe_patch, render
 from agentic_pm.notify import Notifier
+from agentic_pm.plans import Plan, draft_problem, item_description, read_draft, render_draft
 
 
 class Outcome(BaseModel):
     applied: bool
     tier: RiskTier
-    status: str  # applied | pending | stale | declined | already_declined | already_applied
+    # applied | pending | stale | declined | already_declined | already_applied
+    # plan drafts also: changed (fresh request sent) | unreadable
+    status: str
     task: Task | None = None
     waiting_for: list[str] = []
     message: str = ""
+    created: list[TaskRef] = []
 
 
 class StaleApproval(RuntimeError):
@@ -267,3 +275,205 @@ class Guard:
             )
         updated = await self.adapter.update_fields(req.ref, req.patch, meta)
         return Outcome(applied=True, tier=tier, status="applied", task=updated)
+
+    # ------------------------------------------------------------ plan drafts
+
+    def _expires(self, exp: int) -> str:
+        return datetime.fromtimestamp(exp, UTC).strftime("%Y-%m-%d %H:%M UTC")
+
+    def _actor_name(self, actor: str) -> str:
+        return self.cfg.display_name(actor) if actor in self.cfg.people else actor
+
+    async def propose_plan(self, project: str, plan: Plan, meta: AuditMeta) -> Outcome:
+        """Write the plan as one draft item and ask the leads to approve it.
+
+        The draft is a record (low-risk); nothing in it is created until a lead
+        approves the exact plan they were shown."""
+        self._require_writes()
+        if self.signer is None:
+            raise RuntimeError("approvals need AGENT_PM_SIGNING_KEY")
+        lang = self.cfg.ticket_language_of(meta.source)
+        goal = " ".join(plan.goal.split())
+        title = f"{i18n.texts('plan', lang)['title']}: {goal}"
+        if len(title) > 120:
+            title = title[:119].rstrip() + "…"
+        draft = await self.create(
+            project,
+            NewTask(title=title, description=render_draft(plan, lang), type=RecordType.PLAN_DRAFT),
+            meta,
+        )
+        return await self._request_plan(draft, plan, meta)
+
+    async def _request_plan(self, draft: Task, plan: Plan, meta: AuditMeta) -> Outcome:
+        assert self.signer is not None
+        approvers = self.cfg.leads_of(draft.ref.source)
+        exp = self.signer.now() + self.ttl
+        request: PlanApproval | None = None
+        for handle in approvers:
+            request = PlanApproval(
+                ref=draft.ref,
+                digest=plan.digest(),
+                reason=meta.reason,
+                actor=meta.actor,
+                channel=meta.channel,
+                approver=handle,
+                exp=exp,
+            )
+            lang = self.cfg.language_of(handle)
+            await self.notifier.notify(
+                handle,
+                render(lang, "plan_approval_subject", label=draft.ref.label, title=draft.title),
+                render(
+                    lang,
+                    "plan_approval_body",
+                    name=self.cfg.display_name(handle),
+                    actor=self._actor_name(meta.actor),
+                    goal=" ".join(plan.goal.split()),
+                    milestones=len(plan.milestones),
+                    items=len(plan.items),
+                    url=self.approval_url(self.signer.sign(request)),
+                    expires=self._expires(exp),
+                ),
+                ref=draft.ref,
+            )
+        if request is not None:
+            lang = self.cfg.ticket_language_of(draft.ref.source)
+            await self.adapter.add_comment(
+                draft.ref,
+                i18n.text(
+                    "plan",
+                    lang,
+                    "pending",
+                    milestones=len(plan.milestones),
+                    items=len(plan.items),
+                    names=self._names(approvers),
+                ),
+                meta.model_copy(
+                    update={
+                        "request_id": request.request_id,
+                        "approved_by": None,
+                        "source": draft.ref.source,
+                    }
+                ),
+            )
+        return Outcome(
+            applied=False, tier=RiskTier.HIGH, status="pending", task=draft, waiting_for=approvers
+        )
+
+    async def decide_plan(self, token: str, approve: bool) -> Outcome:
+        """Create (or decline) an approved plan draft after re-reading it."""
+        if self.signer is None:
+            raise RuntimeError("approvals need AGENT_PM_SIGNING_KEY")
+        req = self.signer.verify_plan(token)
+        draft = await self.adapter.get_task(req.ref)
+        source = req.ref.source
+        lang = self.cfg.ticket_language_of(source)
+        name = self.cfg.display_name(req.approver)
+        meta = AuditMeta(
+            actor=req.actor,
+            channel=req.channel,
+            reason=req.reason,
+            request_id=req.request_id,
+            source=source,
+        )
+
+        def outcome(status: str, message: str = "", **kw: object) -> Outcome:
+            return Outcome(
+                applied=status == "applied",
+                tier=RiskTier.HIGH,
+                status=status,
+                task=draft,
+                message=message,
+                **kw,
+            )
+
+        if req.approver not in self.cfg.people or req.approver not in self.cfg.leads_of(source):
+            return outcome("stale", "You are no longer a lead for this plan.")
+        if records.record_type(draft, self.cfg) is not RecordType.PLAN_DRAFT:
+            return outcome("stale", "This item is no longer a plan draft.")
+        for c in draft.comments:
+            m = audit_meta_in(c.body, self.signer.key)
+            if m is None or m.request_id != req.request_id:
+                continue
+            if "🙅" in c.body:
+                return outcome("already_declined")
+            if m.approved_by:
+                return outcome("already_applied")
+        if not approve:
+            await self.adapter.add_comment(
+                draft.ref, i18n.text("plan", lang, "declined", name=name), meta
+            )
+            return outcome("declined")
+        if draft.status in CLOSED_STATUSES:
+            return outcome("stale", "The draft was closed.")
+        plan = read_draft(draft.description)
+        if plan is None:
+            problem = draft_problem(draft.description) or "?"
+            await self.adapter.add_comment(
+                draft.ref, i18n.text("plan", lang, "unreadable", problem=inert(problem)), meta
+            )
+            return outcome("unreadable", problem)
+        if plan.digest() != req.digest:
+            # Edited after the link was sent: ask again for what is there now.
+            await self._request_plan(draft, plan, meta)
+            return outcome("changed")
+        created = await self._apply_plan(draft, plan, req)
+        done = meta.model_copy(update={"approved_by": req.approver})
+        listing = "\n".join(f"- {t.ref.label} {t.title}" for t in created)
+        await self.adapter.add_comment(
+            draft.ref, f"{i18n.text('plan', lang, 'created', name=name)}\n\n{listing}", done
+        )
+        await self.adapter.update_fields(draft.ref, TaskPatch(status=TaskStatus.DONE), done)
+        return outcome("applied", created=[t.ref for t in created])
+
+    async def _apply_plan(self, draft: Task, plan: Plan, req: PlanApproval) -> list[Task]:
+        """Milestones, then items in dependency order. An earlier run that stopped
+        halfway is picked up: items already created for this approval are reused."""
+        assert self.signer is not None
+        source = draft.ref.source
+        project = source or draft.ref.project
+        lang = self.cfg.ticket_language_of(source)
+        base = AuditMeta(
+            actor=req.actor,
+            channel=req.channel,
+            reason=f"{req.reason} ({draft.ref.label})",
+            approved_by=req.approver,
+            request_id=req.request_id,
+            source=source,
+        )
+        done: dict[str, Task] = {}
+        for task in await self.adapter.list_tasks(project, include_closed=True):
+            m = audit_meta_in(task.description, self.signer.key)
+            if m is not None and m.request_id == req.request_id and m.item_key:
+                done[m.item_key] = task
+        milestones: dict[str, str] = {}
+        for ms in plan.milestones:
+            milestones[ms.key] = await self.milestone(
+                project,
+                " ".join(ms.title.split()),
+                base.model_copy(update={"item_key": ms.key}),
+                due=ms.due,
+                description=inert(ms.description),
+            )
+        for item in plan.order():
+            if item.key in done:
+                continue
+            owner = item.owner
+            logins = (
+                [self.cfg.people[owner].login(owner, source)]
+                if owner in self.cfg.people and self.cfg.belongs(owner, source)
+                else []
+            )
+            new = NewTask(
+                title=" ".join(item.title.split()),
+                description=item_description(item, lang),
+                assignees=logins,
+                due=item.due,
+                estimate_hours=item.estimate_hours,
+                milestone=milestones.get(item.milestone) if item.milestone else None,
+                blocked_by=[done[b].ref for b in item.blocked_by],
+            )
+            done[item.key] = await self.create(
+                project, new, base.model_copy(update={"item_key": item.key})
+            )
+        return [done[i.key] for i in plan.items]
