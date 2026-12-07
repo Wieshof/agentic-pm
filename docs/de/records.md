@@ -4,7 +4,7 @@
 
 Ab Phase 4 führt der Agent die Einträge eines Projekts: Risiken, Entscheidungen, Änderungsanträge, Planentwürfe und Meilensteine. Er führt sie **in Deinem Tracker**, als ganz normale Einträge, die Dein Team auch ohne den Agenten lesen und bearbeiten kann ([ADR-0003](../adr/0003-pm-records-without-a-database.de.md)). Eine Datenbank des Agenten gibt es nicht.
 
-> **Stand:** Die Grundlage (Schritt 4.0) ist gebaut, auch Planentwürfe mit einem einzigen Freigabelink, und ebenso die ersten Funktionen darauf: ein [Plan aus einem Ziel](#ein-plan-aus-einem-ziel) (4.1), das [RAID-Register](#das-raid-register) (4.2) und [Änderungsanträge](#änderungsanträge) (4.3). Bei GitHub und Tabellen (`.xlsx` / `.csv`) kann er Einträge, Verknüpfungen und Meilensteine anlegen. Als Nächstes kommen Basispläne ([Plan für Phase 4](plan-phase-4.md)).
+> **Stand:** Die Grundlage (Schritt 4.0) ist gebaut, auch Planentwürfe mit einem einzigen Freigabelink, und ebenso die ersten Funktionen darauf: ein [Plan aus einem Ziel](#ein-plan-aus-einem-ziel) (4.1), das [RAID-Register](#das-raid-register) (4.2), [Änderungsanträge](#änderungsanträge) (4.3) und [Basispläne](#basispläne) (4.4). Bei GitHub und Tabellen (`.xlsx` / `.csv`) kann er Einträge, Verknüpfungen und Meilensteine anlegen. Als Nächstes kommt der monatliche Gesundheitscheck ([Plan für Phase 4](plan-phase-4.md)).
 
 ## Wie ein Eintrag aussieht
 
@@ -153,6 +153,26 @@ Die Teamleitungen bekommen einen Freigabelink, mit der Auswirkung in der Nachric
 Wer gefragt hat, bekommt eine kurze Antwort mit der Nummer des Antrags und der Auswirkung in einer Zeile. Die Nachricht bleibt außerdem wie bisher als Notiz an der Aufgabe.
 
 Dafür braucht es Freigaben (`AGENT_PM_SIGNING_KEY`) und einen Tracker, der anlegen kann. Ohne sie bekommen die Teamleitungen wie bisher nur Bescheid.
+
+## Basispläne
+
+Ein Basisplan ist das, was vereinbart wurde: jedes offene Arbeitspaket mit Termin und Meilenstein, und der Termin jedes Meilensteins (der späteste Termin seiner Arbeitspakete). Er ist eine JSON-Datei in Deinem Repository, `.agent-pm/baselines/JJJJ-MM-TT.json`.
+
+Der Agent schreibt ihn nie direkt in Deinen Hauptzweig. Er öffnet einen **Pull Request**, und der Basisplan gilt, sobald eine Teamleitung ihn zusammenführt. Einen Basisplan zu verschieben braucht also immer eine Teamleitung, und die Geschichte der Basispläne ist einfach die Geschichte Deines Repositorys.
+
+Der Agent schlägt einen neuen Basisplan vor:
+
+- wenn eine Teamleitung einen [Planentwurf](#planentwürfe) oder einen [Änderungsantrag](#änderungsanträge) freigibt. Die Freigabenotiz am Entwurf verlinkt den Pull Request.
+- wenn Du darum bittest: `agent-pm baseline --propose --reason "Neuer Starttermin vereinbart"`. Ohne `--propose` zeigt `agent-pm baseline` nur den Verzug und den kritischen Pfad.
+
+Im **Wochen-Digest** sehen die Teamleitungen dann:
+
+- **den Verzug pro Meilenstein:** den vereinbarten Termin neben der heutigen Prognose, etwa `Beta: geplant 2027-01-15, jetzt 2027-01-20 (5 Tage später)`, und wie viele Meilensteine im Plan sind
+- **den kritischen Pfad:** die Kette von Aufgaben mit dem wenigsten Spielraum, und wie viel Puffer noch bleibt (oder wie spät es ist)
+
+Der Puffer ergibt sich aus Abhängigkeiten und Schätzungen: wie viele Tage sich eine Aufgabe verschieben kann, bevor ihr eigener Termin oder der Termin von etwas, das auf sie wartet, verpasst wird.
+
+Dafür braucht es einen Tracker mit Repository, in dem der Agent Pull Requests öffnen kann, heute also GitHub. In anderen Trackern bekommst Du den kritischen Pfad im Digest trotzdem.
 
 ## Welche Tracker anlegen können
 

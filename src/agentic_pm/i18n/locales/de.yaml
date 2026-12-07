@@ -317,6 +317,24 @@ texts:
     created: '✅ Freigegeben von {name}. Angelegt:'
     declined: 🙅 {name} hat sich gegen diesen Plan entschieden. Es wurde nichts angelegt.
     unreadable: '⚠️ Den Plan in diesem Entwurf konnte ich nicht lesen ({problem}), deshalb wurde nichts angelegt. Bitte korrigier den agent-pm-plan-Block; ich frage neu, sobald er lesbar ist.'
+  baseline:
+    pr_title: 'Basisplan {date}'
+    pr_body: 'Ein neuer Basisplan: {milestones} Meilensteine und {items} mit ihren Terminen, so wie sie jetzt sind.
+
+
+      Warum: {reason}
+
+
+      Er gilt ab dem Moment, in dem eine Teamleitung diesen Pull Request zusammenführt. Bis dahin bleibt der bisherige Basisplan.'
+    proposed: '📐 Neuer Basisplan vorgeschlagen, zum Zusammenführen durch eine Teamleitung: {url}'
+    heading: '📐 Im Vergleich zum Basisplan vom {date}'
+    slipped: '{milestone}: geplant {planned}, jetzt {forecast} ({days} später)'
+    done: '{milestone}: fertig (geplant {planned})'
+    on_track: '{n} Meilenstein(e) im Plan'
+    critical: '🧵 Kritischer Pfad: {chain}'
+    buffer: '{days} Puffer'
+    no_buffer: kein Puffer
+    late: '{days} zu spät'
   raid:
     score: 'Wert {score}'
     no_owner: niemand zuständig

@@ -317,6 +317,24 @@ texts:
     created: '✅ Approved by {name}. Created:'
     declined: 🙅 {name} decided not to go ahead with this plan. Nothing was created.
     unreadable: '⚠️ I couldn''t read the plan in this draft ({problem}), so nothing was created. Please fix the agent-pm-plan block; I''ll ask again when it''s readable.'
+  baseline:
+    pr_title: 'Baseline {date}'
+    pr_body: 'A new baseline: {milestones} milestones and {items} with their dates, as they are now.
+
+
+      Why: {reason}
+
+
+      It counts from the moment a lead merges this pull request. Until then the previous baseline stays in place.'
+    proposed: '📐 New baseline proposed for a lead to merge: {url}'
+    heading: '📐 Against the baseline of {date}'
+    slipped: '{milestone}: planned {planned}, now {forecast} ({days} later)'
+    done: '{milestone}: done (planned {planned})'
+    on_track: '{n} milestone(s) on track'
+    critical: '🧵 Critical path: {chain}'
+    buffer: '{days} buffer'
+    no_buffer: no buffer
+    late: '{days} late'
   raid:
     score: 'score {score}'
     no_owner: nobody owns it

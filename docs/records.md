@@ -4,7 +4,7 @@
 
 From Phase 4 on, the agent keeps a project's records: risks, decisions, change requests, plan drafts and milestones. It keeps them **in your tracker**, as ordinary items your team can read and edit without the agent ([ADR-0003](adr/0003-pm-records-without-a-database.md)). There is no agent database.
 
-> **Status:** the foundation (step 4.0) is built, with plan drafts approved by one link, and so are the first features on top of it: a [plan drafted from a goal](#a-plan-from-a-goal) (4.1), the [RAID register](#the-raid-register) (4.2) and [change requests](#change-requests) (4.3). GitHub and spreadsheets (`.xlsx` / `.csv`) can create items, links and milestones. Baselines come next ([Phase 4 plan](plan-phase-4.md)).
+> **Status:** the foundation (step 4.0) is built, with plan drafts approved by one link, and so are the first features on top of it: a [plan drafted from a goal](#a-plan-from-a-goal) (4.1), the [RAID register](#the-raid-register) (4.2), [change requests](#change-requests) (4.3) and [baselines](#baselines) (4.4). GitHub and spreadsheets (`.xlsx` / `.csv`) can create items, links and milestones. The monthly health check comes next ([Phase 4 plan](plan-phase-4.md)).
 
 ## How a record looks
 
@@ -153,6 +153,26 @@ The leads get one approval link, with the impact in the message. **No work item 
 The person who asked gets a short reply with the change request's number and the impact in one line. The message is also kept on the task as a note, as before.
 
 This needs approvals (`AGENT_PM_SIGNING_KEY`) and a tracker that can create items. Without them, the leads are simply told about the request, as before.
+
+## Baselines
+
+A baseline is what was agreed: every open work item with its date and milestone, and each milestone's date (the latest date of its items). It's a JSON file in your repository, `.agent-pm/baselines/YYYY-MM-DD.json`.
+
+The agent never writes it straight into your main branch. It opens a **pull request**, and the baseline counts once a lead merges it. So moving the baseline always needs a lead, and the history of baselines is simply your repository's history.
+
+The agent proposes a new baseline:
+
+- when a lead approves a [plan draft](#plan-drafts) or a [change request](#change-requests). The approval note on the draft links to the pull request.
+- when you ask for one: `agent-pm baseline --propose --reason "New launch date agreed"`. Without `--propose`, `agent-pm baseline` just shows the slippage and the critical path.
+
+In the **weekly digest**, leads then see:
+
+- **slippage per milestone:** the agreed date next to today's forecast, like `Beta: planned 2027-01-15, now 2027-01-20 (5 days later)`, plus how many milestones are on track
+- **the critical path:** the chain of tasks with the least room, and how much buffer is left (or how late it is)
+
+Float is worked out from the dependencies and estimates: how many days a task can slip before its own date, or a date of something waiting for it, is missed.
+
+This needs a tracker with a repository the agent can open pull requests in, which today means GitHub. On other trackers you still get the critical path in the digest.
 
 ## Which trackers can create
 

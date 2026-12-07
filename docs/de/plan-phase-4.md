@@ -2,7 +2,7 @@
 
 🇬🇧 [English](../plan-phase-4.md) · 🇩🇪 Deutsch
 
-- **Status:** in Arbeit: 4.0a, Grundlage 4.0, PSP-Generator 4.1, RAID-Register 4.2 und Änderungssteuerung 4.3 gebaut
+- **Status:** in Arbeit: 4.0a, Grundlage 4.0, PSP-Generator 4.1, RAID-Register 4.2, Änderungssteuerung 4.3 und Basispläne 4.4 gebaut
 - **Datum:** 17.11.2026
 - **Issues:** #48 #49 #50 #51 #52 #54 #55, #69 (mehrere Tracker, aus #59 ausgegliedert, erledigt) und #70 (#53 zurückgestellt)
 
@@ -107,6 +107,8 @@ Eine Auftraggeberin oder ein Auftraggeber beschreibt ein Ziel per E-Mail, Chat o
 - Die Zahl der Änderungen wird zur Projektkennzahl.
 
 ### 4.4 Basispläne & kritischer Pfad (#52)
+
+> **Stand:** gebaut ([Anleitung](records.md#basispläne)). Ein neuer Basisplan braucht eine Teamleitung, weil nur zusammengeführte Basispläne zählen; auch die Freigabe eines Änderungsantrags schlägt einen vor.
 
 - Ein Basisplan-Schnappschuss `.agent-pm/baselines/JJJJ-MM-TT.json` entsteht, wenn ein Plan freigegeben wird, per Pull Request. Ein neuer Basisplan braucht die Freigabe der Teamleitung.
 - Die Abhängigkeitsanalyse bekommt kritischen Pfad und Puffer dazu.

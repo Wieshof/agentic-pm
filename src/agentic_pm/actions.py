@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import contextlib
+import logging
 from datetime import UTC, date, datetime
 
 from pydantic import BaseModel
@@ -45,6 +46,8 @@ from agentic_pm.knowledge import inert
 from agentic_pm.messages import describe_patch, render
 from agentic_pm.notify import Notifier
 from agentic_pm.plans import Plan, draft_problem, item_description, read_draft, render_draft
+
+log = logging.getLogger(__name__)
 
 # Records that carry a plan and are approved with one link, and their text area.
 PLAN_KINDS: dict[RecordType, str] = {
@@ -460,11 +463,33 @@ class Guard:
         if kind is RecordType.CHANGE_REQUEST:
             await self._link_change(draft, plan, created, done)
         listing = "\n".join(f"- {t.ref.label} {t.title}" for t in created)
+        pr_url = await self._baseline(source, done)
+        if pr_url:
+            listing += "\n\n" + i18n.text("baseline", lang, "proposed", url=pr_url)
         await self.adapter.add_comment(
             draft.ref, f"{i18n.text(area, lang, 'created', name=name)}\n\n{listing}", done
         )
         await self.adapter.update_fields(draft.ref, TaskPatch(status=TaskStatus.DONE), done)
         return outcome("applied", created=[t.ref for t in created])
+
+    async def _baseline(self, source: str | None, meta: AuditMeta) -> str | None:
+        """After an approved plan or change: propose a new baseline (a pull request a
+        lead merges). Never fails the approval itself: the work is already created."""
+        from agentic_pm import baselines
+        from agentic_pm.engine.dependencies import DependencyGraph
+        from agentic_pm.raid import work_only
+
+        try:
+            project = baselines.project_of(self.cfg, source)
+            graph = work_only(await DependencyGraph.build(self.adapter, project), self.cfg)
+            if self.cfg.multi:
+                graph = graph.subgraph(lambda t: t.ref.source == source)
+            today = date.today()
+            pr = await baselines.propose(self.cfg, self.adapter, graph, source, today, meta)
+        except Exception:
+            log.warning("baseline proposal failed", exc_info=True)
+            return None
+        return pr.url if pr else None
 
     async def _link_change(
         self, draft: Task, plan: Plan, created: list[Task], meta: AuditMeta

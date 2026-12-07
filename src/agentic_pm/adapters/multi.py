@@ -36,6 +36,7 @@ from agentic_pm.adapters.base import (
     PullRequest,
     RecordWriter,
     RepoFile,
+    RepoReader,
     RepoWriter,
     Task,
     TaskNotFoundError,
@@ -360,6 +361,21 @@ class MultiTracker:
             meta=meta,
             base=base,
         )
+
+    def _reader(self, project: str) -> tuple[RepoReader, str]:
+        key = self._source_for_project(project)
+        adapter = self.adapters[key]
+        if not isinstance(adapter, RepoReader):
+            raise CreateNotSupportedError(f"agent-pm can't read files in source '{key}' yet")
+        return adapter, self.cfg.sources[key].project
+
+    async def list_files(self, project: str, directory: str) -> list[str]:
+        reader, real = self._reader(project)
+        return await reader.list_files(real, directory)
+
+    async def read_file(self, project: str, path: str) -> str | None:
+        reader, real = self._reader(project)
+        return await reader.read_file(real, path)
 
     def subscribe(self, handler: EventHandler) -> Unsubscribe:
         stops: list[Unsubscribe] = []

@@ -380,6 +380,55 @@ async def _plan(args: argparse.Namespace) -> int:
     return 0
 
 
+async def _baseline(args: argparse.Namespace) -> int:
+    from agentic_pm import baselines
+    from agentic_pm.adapters.base import AuditMeta, Channel
+    from agentic_pm.engine import DependencyGraph
+    from agentic_pm.raid import work_only
+
+    cfg, today = _load(args)
+    source = args.source if cfg.multi else None
+    if cfg.multi and source not in cfg.sources:
+        print(f"✗ name one source with --source ({', '.join(cfg.sources)})", file=sys.stderr)
+        return 2
+    adapter = _adapter(cfg, args, today)
+    project = baselines.project_of(cfg, source)
+    graph = work_only(await DependencyGraph.build(adapter, project or cfg.scope), cfg)
+    if cfg.multi:
+        graph = graph.subgraph(lambda t: t.ref.source == source)
+    lang = cfg.ticket_language_of(source)
+    current = await baselines.latest(adapter, project) if project else None
+    if current is None:
+        print("no baseline yet")
+    else:
+        heading, items = baselines.render_slips(
+            baselines.slippage(current, graph, today), current, lang
+        )
+        print("\n".join([heading, *(f"  • {i}" for i in items)]))
+    chain = graph.critical_path(today)
+    if chain:
+        print("critical path: " + " → ".join(t.ref.label for t in chain))
+    if not args.propose:
+        snapshot = baselines.take(graph, today, source, "preview")
+        print(
+            f"\nnew baseline would have {len(snapshot.milestones)} milestone(s) and "
+            f"{len(snapshot.items)} item(s); run with --propose to open a pull request"
+        )
+        return 0
+    meta = AuditMeta(
+        actor=args.sponsor or "agent",
+        channel=Channel.SYSTEM,
+        reason=args.reason or "re-baseline requested",
+        source=source,
+    )
+    pr = await baselines.propose(cfg, adapter, graph, source, today, meta)
+    if pr is None:
+        print("✗ this tracker can't open pull requests (or writes are off)", file=sys.stderr)
+        return 1
+    print(f"✓ pull request for a lead to merge: {pr.url}")
+    return 0
+
+
 def _eval(args: argparse.Namespace) -> int:
     if args.suite == "wbs":
         from agentic_pm.evals.wbs import run as run_wbs
@@ -456,6 +505,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     pl.add_argument("--dry-run", action="store_true", help="print messages instead of sending")
     pl.add_argument("--no-llm", action="store_true", help="skip the model (skeleton plan)")
+    bl = sub.add_parser("baseline", help="slippage against the baseline; --propose re-baselines")
+    common(bl)
+    bl.add_argument("--source", help="which source (several trackers)")
+    bl.add_argument("--propose", action="store_true", help="open a pull request a lead merges")
+    bl.add_argument("--as", dest="sponsor", help="team handle asking for it (audit trail)")
+    bl.add_argument("--reason", help="why, for the pull request and the audit trail")
     e = sub.add_parser("eval", help="evaluate the brief summary against a local model")
     e.add_argument("--model", required=True)
     e.add_argument("--suite", choices=["brief", "knowledge", "wbs"], default="brief")
@@ -486,6 +541,8 @@ def main(argv: list[str] | None = None) -> int:
         return _trackers(args)
     if args.cmd == "plan":
         return asyncio.run(_plan(args))
+    if args.cmd == "baseline":
+        return asyncio.run(_baseline(args))
     if args.cmd == "eval":
         return _eval(args)
     return 2

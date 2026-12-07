@@ -291,6 +291,18 @@ class PullRequest(_Model):
 
 
 @runtime_checkable
+class RepoReader(Protocol):
+    """Optional: adapters that can read files on the repository's default branch, i.e.
+    what people merged (baselines are only real once a lead merged them)."""
+
+    async def list_files(self, project: str, directory: str) -> list[str]:
+        """Paths of the files directly in `directory` ([] if there is none)."""
+        ...
+
+    async def read_file(self, project: str, path: str) -> str | None: ...
+
+
+@runtime_checkable
 class RepoWriter(Protocol):
     """Optional: adapters that can commit files and open a pull request (Phase 4)."""
 

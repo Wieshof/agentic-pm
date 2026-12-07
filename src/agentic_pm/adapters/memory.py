@@ -53,6 +53,8 @@ class InMemoryTracker:
         self._tasks: dict[str, Task] = {str(t.ref): t for t in tasks or []}
         self._edges: list[Edge] = list(edges or [])
         self._prs: list[tuple[PullRequest, list[RepoFile], str]] = []
+        self._pr_projects: dict[int, str] = {}
+        self._files: dict[str, dict[str, str]] = {}  # project → path → content (merged)
         self._handlers: list[EventHandler] = []
         self.signing_key = (
             signing_key if signing_key is not None else os.environ.get("AGENT_PM_SIGNING_KEY")
@@ -181,7 +183,26 @@ class InMemoryTracker:
             title=title,
         )
         self._prs.append((pr, list(files), f"{body}\n\n{footer}".lstrip()))
+        self._pr_projects[num] = project
         return pr
+
+    def merge_pull_request(self, number: int) -> None:
+        """Tests: what a person merging the pull request does."""
+        _, files, _ = self._prs[number - 1]
+        repo = self._files.setdefault(self._pr_projects[number], {})
+        for f in files:
+            repo[f.path] = f.content
+
+    async def list_files(self, project: str, directory: str) -> list[str]:
+        prefix = directory.strip("/") + "/"
+        return sorted(
+            p
+            for p in self._files.get(project, {})
+            if p.startswith(prefix) and "/" not in p[len(prefix) :]
+        )
+
+    async def read_file(self, project: str, path: str) -> str | None:
+        return self._files.get(project, {}).get(path)
 
     def subscribe(self, handler: EventHandler) -> Unsubscribe:
         self._handlers.append(handler)

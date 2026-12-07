@@ -25,7 +25,7 @@ from datetime import date, datetime
 from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
 
-from agentic_pm import raid
+from agentic_pm import baselines, raid
 from agentic_pm.actions import Guard
 from agentic_pm.adapters.base import AuditMeta, Channel, ReadOnlyAdapterError, TrackerAdapter
 from agentic_pm.approvals import Signer
@@ -280,14 +280,30 @@ class Runtime:
         self.say(f"end_of_day: sent {sent}")
         return sent
 
+    async def _baselines(self) -> dict[str | None, baselines.Baseline]:
+        """The latest merged baseline per source (or of the one tracker)."""
+        out: dict[str | None, baselines.Baseline] = {}
+        keys: list[str | None] = list(self.cfg.sources) if self.cfg.multi else [None]
+        for key in keys:
+            project = baselines.project_of(self.cfg, key)
+            try:
+                found = await baselines.latest(self.adapter, project) if project else None
+            except Exception:
+                log.warning("reading the baseline of %s failed", key or project, exc_info=True)
+                continue
+            if found is not None:
+                out[key] = found
+        return out
+
     async def weekly_digest(self) -> int:
         today = self.today()
         graph = raid.work_only(await DependencyGraph.build(self.adapter, self.cfg.scope), self.cfg)
         register = await raid.register(self.adapter, self.cfg)
+        agreed = await self._baselines()
         sent = 0
         for lead in self.cfg.all_leads():
             subject, text = await weekly_digest(
-                self.cfg, self.adapter, graph, today, lead, register
+                self.cfg, self.adapter, graph, today, lead, register, agreed
             )
             if await self.notifier.notify(lead, subject, text):
                 sent += 1

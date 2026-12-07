@@ -10,6 +10,7 @@ from datetime import date, timedelta
 
 from agentic_pm import i18n, raid
 from agentic_pm.adapters.base import CLOSED_STATUSES, Task, TaskStatus, TrackerAdapter
+from agentic_pm.baselines import Baseline, render_slips, slippage
 from agentic_pm.briefs.gap_text import render_readiness
 from agentic_pm.briefs.morning import display_names, lead_view, person_key, plural, texts
 from agentic_pm.config.team import TeamConfig
@@ -99,6 +100,22 @@ async def end_of_day(
     return t["eod_subject"].format(n=attention), "\n".join(lines)
 
 
+def critical_line(graph: DependencyGraph, today: date, lang: str) -> str | None:
+    """The chain with the least buffer, if it has at least two links."""
+    chain = graph.critical_path(today)
+    if len(chain) < 2:
+        return None
+    t = i18n.texts("baseline", lang)
+    slack = graph.float_days(today).get(str(chain[-1].ref), 0)
+    if slack > 0:
+        note = t["buffer"].format(days=plural(lang, "days", slack))
+    elif slack == 0:
+        note = t["no_buffer"]
+    else:
+        note = t["late"].format(days=plural(lang, "days", -slack))
+    return t["critical"].format(chain=" → ".join(_label(x) for x in chain) + f" · {note}")
+
+
 async def weekly_digest(
     cfg: TeamConfig,
     adapter: TrackerAdapter,
@@ -106,6 +123,7 @@ async def weekly_digest(
     today: date,
     lead: str,
     raid_items: list[RaidItem] | None = None,
+    baselines: dict[str | None, Baseline] | None = None,
 ) -> tuple[str, str]:
     lang = cfg.language_of(lead)
     t = _t(lang)
@@ -149,6 +167,13 @@ async def weekly_digest(
         ],
     )
     lines += _block(t["wk_cycles"], [" → ".join(r.label for r in c) for c in cycles])
+    if critical := critical_line(graph, today, lang):
+        lines += [critical, ""]
+    for source, baseline in sorted((baselines or {}).items(), key=lambda b: b[0] or ""):
+        if lead not in cfg.leads_of(source):
+            continue
+        heading, items = render_slips(slippage(baseline, graph, today), baseline, lang)
+        lines += _block(heading, items)
     scored = [i for i in raid.led_by(cfg, lead, raid_items or []) if i.open and i.score is not None]
     lines += _block(
         i18n.texts("raid", lang)["wk_trend"], [raid.trend_line(i, lang) for i in scored[:10]]

@@ -2,7 +2,7 @@
 
 🇬🇧 English · 🇩🇪 [Deutsch](de/plan-phase-4.md)
 
-- **Status:** in progress: 4.0a, 4.0 foundation, 4.1 WBS generator, 4.2 RAID register and 4.3 change control built
+- **Status:** in progress: 4.0a, 4.0 foundation, 4.1 WBS generator, 4.2 RAID register, 4.3 change control and 4.4 baselines built
 - **Date:** 2026-11-17
 - **Issues:** #48 #49 #50 #51 #52 #54 #55, #69 (several trackers, split from #59, done) and #70 (#53 deferred)
 
@@ -107,6 +107,8 @@ A sponsor describes a goal by email, chat or voice note, or with `agent-pm plan 
 - Change volume becomes a project KPI.
 
 ### 4.4 Baselines & critical path (#52)
+
+> **Status:** built ([guide](records.md#baselines)). Re-baselining needs a lead because only merged baselines count; a change request approval also proposes one.
 
 - A baseline snapshot `.agent-pm/baselines/YYYY-MM-DD.json` is created when a plan is approved, via pull request. Re-baselining needs lead approval.
 - The dependency analyzer gains critical path and float.

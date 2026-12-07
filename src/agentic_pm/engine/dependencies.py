@@ -265,6 +265,54 @@ class DependencyGraph:
         """Projected finish per open task (None: no due date and nothing upstream)."""
         return self._project(today)[0]
 
+    def early_finish(self, today: date) -> dict[str, date]:
+        """Earliest finish per open task: started today or the day after its last
+        blocker, lasting its estimate (1 day without one). Cycles are left out."""
+        in_cycle = {str(r) for comp in self.cycles() for r in comp}
+        ef: dict[str, date] = {}
+        for k in self._topo_order(in_cycle):
+            ups = [ef[u] for u in self._up[k] if u in ef]
+            start = max(ups) + timedelta(days=1) if ups else today
+            ef[k] = start + timedelta(days=duration_days(self.tasks[k]) - 1)
+        return ef
+
+    def float_days(self, today: date) -> dict[str, int]:
+        """Days each open task can slip before a date is missed: its own, or one of the
+        tasks waiting for it (backward pass). Negative: can't make it any more. Tasks
+        with no date on themselves or downstream have no float (left out)."""
+        ef = self.early_finish(today)
+        in_cycle = {str(r) for comp in self.cycles() for r in comp}
+        lf: dict[str, date] = {}
+        for k in reversed(self._topo_order(in_cycle)):
+            own = self.tasks[k].due
+            limits: list[date] = [own] if own else []
+            limits += [
+                lf[d] - timedelta(days=duration_days(self.tasks[d]))
+                for d in self._down[k]
+                if d in lf
+            ]
+            if limits:
+                lf[k] = min(limits)
+        return {k: (lf[k] - ef[k]).days for k in lf if k in ef}
+
+    def critical_path(self, today: date) -> list[Task]:
+        """The chain with the least float, from its first task to its last. Empty
+        without dates."""
+        ef = self.early_finish(today)
+        floats = self.float_days(today)
+        if not floats:
+            return []
+        worst = min(floats.values())
+        tight = {k for k, f in floats.items() if f == worst}
+        end = max(tight, key=lambda k: (ef[k], k))
+        chain = [end]
+        while True:
+            ups = [u for u in self._up[chain[-1]] if u in tight and u not in chain]
+            if not ups:
+                break
+            chain.append(max(ups, key=lambda u: (ef[u], u)))
+        return [self.tasks[k] for k in reversed(chain)]
+
     def risks(self, today: date) -> list[Risk]:
         """Open tasks projected to finish after their due date because of a blocker."""
         return self._risks(today, None)

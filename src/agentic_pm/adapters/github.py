@@ -16,6 +16,7 @@ Webhooks: pass deliveries to `handle_webhook()`; verify them first with
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import os
@@ -468,6 +469,29 @@ class GitHubAdapter:
         ):
             raise InvalidReferenceError(f"invalid branch name: {branch!r}")
         return clean
+
+    async def list_files(self, project: str, directory: str) -> list[str]:
+        repo = self._project_path(project)
+        path = quote(directory.strip("/"), safe="/")
+        try:
+            data = (await self._get(f"/repos/{repo}/contents/{path}")).json()
+        except TaskNotFoundError:
+            return []
+        if not isinstance(data, list):
+            return []
+        return sorted(str(e["path"]) for e in data if e.get("type") == "file")
+
+    async def read_file(self, project: str, path: str) -> str | None:
+        repo = self._project_path(project)
+        try:
+            data = (
+                await self._get(f"/repos/{repo}/contents/{quote(path.strip('/'), safe='/')}")
+            ).json()
+        except TaskNotFoundError:
+            return None
+        if not isinstance(data, dict) or data.get("encoding") != "base64":
+            return None
+        return base64.b64decode(str(data.get("content") or "")).decode("utf-8")
 
     async def open_pull_request(
         self,
