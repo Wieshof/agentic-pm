@@ -443,9 +443,12 @@ class Guard:
         )
         done: dict[str, Task] = {}
         for task in await self.adapter.list_tasks(project, include_closed=True):
-            m = audit_meta_in(task.description, self.signer.key)
-            if m is not None and m.request_id == req.request_id and m.item_key:
-                done[m.item_key] = task
+            # The footer is in the description (GitHub) or in the first note (spreadsheets).
+            for text in [task.description, *(c.body for c in task.comments)]:
+                m = audit_meta_in(text, self.signer.key)
+                if m is not None and m.request_id == req.request_id and m.item_key:
+                    done[m.item_key] = task
+                    break
         milestones: dict[str, str] = {}
         for ms in plan.milestones:
             milestones[ms.key] = await self.milestone(

@@ -13,7 +13,9 @@ from agentic_pm.adapters.base import (
     EdgeKind,
     EventHandler,
     NewTask,
+    PullRequest,
     ReadOnlyAdapterError,
+    RepoFile,
     Task,
     TaskNotFoundError,
     TaskPatch,
@@ -49,6 +51,7 @@ class InMemoryTracker:
     ) -> None:
         self._tasks: dict[str, Task] = {str(t.ref): t for t in tasks or []}
         self._edges: list[Edge] = list(edges or [])
+        self._prs: list[tuple[PullRequest, list[RepoFile], str]] = []
         self._handlers: list[EventHandler] = []
         self.signing_key = (
             signing_key if signing_key is not None else os.environ.get("AGENT_PM_SIGNING_KEY")
@@ -143,6 +146,31 @@ class InMemoryTracker:
         if edge not in self._edges:
             self._edges.append(edge)
             await self._emit(TrackerEventKind.LINKED, blocked, ["dependencies"])
+
+    async def open_pull_request(
+        self,
+        project: str,
+        *,
+        branch: str,
+        title: str,
+        body: str,
+        files: list[RepoFile],
+        meta: AuditMeta,
+        base: str | None = None,
+    ) -> PullRequest:
+        self._check_writes()
+        if not files:
+            raise ValueError("open_pull_request requires at least one file")
+        num = len(self._prs) + 1
+        footer = render_audit_footer(meta, signing_key=self.signing_key)
+        pr = PullRequest(
+            number=num,
+            url=f"memory://{project}/pull/{num}",
+            branch=branch,
+            title=title,
+        )
+        self._prs.append((pr, list(files), f"{body}\n\n{footer}".lstrip()))
+        return pr
 
     def subscribe(self, handler: EventHandler) -> Unsubscribe:
         self._handlers.append(handler)

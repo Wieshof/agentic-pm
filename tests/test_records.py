@@ -16,12 +16,20 @@ from agentic_pm.adapters import (
     InMemoryTracker,
     NewTask,
     RecordType,
+    RepoFile,
+    RepoWriter,
     Task,
     TaskRef,
     TaskStatus,
 )
-from agentic_pm.adapters.base import AuditMeta, Channel, EdgeKind, TrackerEventKind
-from agentic_pm.adapters.github import GitHubAdapter, GitHubError
+from agentic_pm.adapters.base import (
+    AuditMeta,
+    Channel,
+    EdgeKind,
+    ReadOnlyAdapterError,
+    TrackerEventKind,
+)
+from agentic_pm.adapters.github import GitHubAdapter, GitHubError, InvalidReferenceError
 from agentic_pm.adapters.multi import IsolationError, MultiTracker
 from agentic_pm.adapters.registry import _registered, register
 from agentic_pm.audit import verify_audit_footer
@@ -311,6 +319,12 @@ class FakeGitHub:
     def __call__(self, req: httpx.Request) -> httpx.Response:
         path = req.url.path
         if req.method == "GET":
+            if path == f"/repos/{REPO}":
+                return httpx.Response(200, json={"default_branch": "main"})
+            if path == f"/repos/{REPO}/git/ref/heads/main":
+                return httpx.Response(200, json={"object": {"sha": "base-sha-1"}})
+            if path == f"/repos/{REPO}/git/commits/base-sha-1":
+                return httpx.Response(200, json={"tree": {"sha": "base-tree-1"}})
             if path.endswith("/milestones"):
                 return httpx.Response(200, json=self.milestones)
             number = int(path.rsplit("/", 1)[1])
@@ -321,6 +335,21 @@ class FakeGitHub:
         self.sent.append((req.method, path, payload))
         if path.endswith("/dependencies/blocked_by") and not self.dependencies:
             return httpx.Response(404, json={"message": "Not Found"})
+        if path == f"/repos/{REPO}/git/trees":
+            return httpx.Response(201, json={"sha": "new-tree-1"})
+        if path == f"/repos/{REPO}/git/commits":
+            return httpx.Response(201, json={"sha": "new-commit-1"})
+        if path == f"/repos/{REPO}/git/refs":
+            return httpx.Response(201, json={"ref": payload["ref"]})
+        if path == f"/repos/{REPO}/pulls":
+            return httpx.Response(
+                201,
+                json={
+                    "number": 42,
+                    "html_url": f"https://github.test/{REPO}/pull/42",
+                    "title": payload["title"],
+                },
+            )
         if path == f"/repos/{REPO}/issues" and req.method == "POST":
             return httpx.Response(
                 201,
@@ -441,3 +470,93 @@ async def test_github_ignores_the_webhook_for_an_issue_it_created() -> None:
     }
     assert await a.handle_webhook("issues", payload) is None
     assert a.last_decision is not None and a.last_decision.reason == "self_authored"
+
+
+async def test_github_repo_writer_opens_audited_pull_request() -> None:
+    fake = FakeGitHub()
+    a = gh(fake)
+    assert isinstance(a, RepoWriter)
+    pr = await a.open_pull_request(
+        REPO,
+        branch="agent-pm/baseline-2026-12-07",
+        title="Add project baseline",
+        body="Baseline snapshot for approval.",
+        files=[
+            RepoFile(path=".agent-pm/baselines/2026-12-07.json", content='{"tasks": []}\n'),
+            RepoFile(path="docs/notes.md", content="# Notes\n"),
+        ],
+        meta=meta(actor="lea", channel=Channel.WEB, reason="baseline snapshot"),
+    )
+    assert pr.number == 42 and pr.branch == "agent-pm/baseline-2026-12-07"
+    assert [p for _, p, _ in fake.sent] == [
+        f"/repos/{REPO}/git/trees",
+        f"/repos/{REPO}/git/commits",
+        f"/repos/{REPO}/git/refs",
+        f"/repos/{REPO}/pulls",
+    ]
+    tree_payload = fake.sent[0][2]
+    assert len(tree_payload["tree"]) == 2
+    assert verify_audit_footer(fake.sent[1][2]["message"], signing_key=KEY)
+    assert verify_audit_footer(fake.sent[3][2]["body"], signing_key=KEY)
+    assert fake.sent[3][2]["base"] == "main"
+
+
+async def test_repo_writer_validation_and_write_guard() -> None:
+    with pytest.raises(ValidationError):
+        RepoFile(path="../secrets.txt", content="x")
+    with pytest.raises(ValidationError):
+        RepoFile(path=".git/config", content="x")
+
+    fake = FakeGitHub()
+    ro = gh(fake, writes=False)
+    with pytest.raises(ReadOnlyAdapterError):
+        await ro.open_pull_request(
+            REPO,
+            branch="b",
+            title="t",
+            body="b",
+            files=[RepoFile(path="a.md", content="x")],
+            meta=meta(),
+        )
+    with pytest.raises(InvalidReferenceError):
+        await gh(fake).open_pull_request(
+            REPO,
+            branch="bad..branch",
+            title="t",
+            body="b",
+            files=[RepoFile(path="a.md", content="x")],
+            meta=meta(),
+        )
+    assert fake.sent == []
+
+
+@pytest.mark.usefixtures("memory_registered")
+async def test_multi_repo_writer_enforces_isolation() -> None:
+    m, eng_t, _ = multi(eng="open")
+    with pytest.raises(IsolationError):
+        await m.open_pull_request(
+            "eng",
+            branch="b",
+            title="Update",
+            body="Waiting on Confidential launch campaign",
+            files=[RepoFile(path="note.md", content="ok")],
+            meta=meta(source="eng"),
+        )
+    with pytest.raises(IsolationError):
+        await m.open_pull_request(
+            "eng",
+            branch="b",
+            title="Update",
+            body="ok",
+            files=[RepoFile(path="note.md", content="See client#1")],
+            meta=meta(source="eng"),
+        )
+    pr = await m.open_pull_request(
+        "eng",
+        branch="b",
+        title="Baseline",
+        body="Internal snapshot",
+        files=[RepoFile(path=".agent-pm/baselines/2026-12-07.json", content="{}")],
+        meta=meta(source="eng"),
+    )
+    assert pr.number == 1 and len(eng_t._prs) == 1

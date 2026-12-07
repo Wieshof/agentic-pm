@@ -42,6 +42,7 @@ New here? Start with **[your first week](first-week.md)**. It has one lane for t
 |------|-----------------|
 | [Architecture](architecture.md) | The target design and today's state |
 | [Data model](data-model.md) | What lives where, and why there is no database |
-| [Phase 4 plan](plan-phase-4.md) | The next steps in detail |
+| [Phase 4 plan](plan-phase-4.md) | Phase 4 steps in detail |
+| [Phase 5 plan](plan-phase-5.md) | Scrum artefacts and spoken briefings in detail |
 | [Decisions (ADRs)](adr/) | Why things are the way they are |
 | [Contributing](../CONTRIBUTING.md) · [Security](../SECURITY.md) | How to help, how to report a problem |

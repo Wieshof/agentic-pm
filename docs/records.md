@@ -4,7 +4,7 @@
 
 From Phase 4 on, the agent keeps a project's records: risks, decisions, change requests, plan drafts and milestones. It keeps them **in your tracker**, as ordinary items your team can read and edit without the agent ([ADR-0003](adr/0003-pm-records-without-a-database.md)). There is no agent database.
 
-> **Status:** the foundation (step 4.0) is built, with plan drafts approved by one link. GitHub can create items, links and milestones. The features that use it come next: a plan drafted from a goal, the RAID register and change control ([Phase 4 plan](plan-phase-4.md)).
+> **Status:** the foundation (step 4.0) is built, with plan drafts approved by one link. GitHub and spreadsheets (`.xlsx` / `.csv`) can create items, links and milestones. The features that use it come next: a plan drafted from a goal, the RAID register and change control ([Phase 4 plan](plan-phase-4.md)).
 
 ## How a record looks
 
@@ -79,10 +79,15 @@ The link only carries the draft and a hash of its plan, so it stays short howeve
 
 ## Which trackers can create
 
-The **PM records** column in [supported trackers](trackers.md) shows how each tracker keeps records, and ✍️ marks the trackers where agent-pm can already create items. Today that's GitHub. Every other adapter says "not yet" clearly instead of failing halfway.
+The **PM records** column in [supported trackers](trackers.md) shows how each tracker keeps records, and ✍️ marks the trackers where agent-pm can already create items. Today that's GitHub and local spreadsheets. Every other adapter says "not yet" clearly instead of failing halfway.
 
 On GitHub:
 - An issue gets its labels, assignees, milestone, and `Due:` / `Estimate:` lines in one request.
 - Dependencies use GitHub's blocked-by links. Where those aren't available (older GitHub Enterprise), the agent writes a `Blocked by #N` line into the description, which it reads the same way.
 - A parent becomes a sub-issue.
 - A milestone is created once. If one with the same name exists, it is reused.
+
+On spreadsheets (`.xlsx` / `.csv`, with `allow_writes: true`):
+- Records live in agent-owned sheets (`Plan draft`, `RAID`, `Changes`, `Decisions`, `Milestones`, `Notes`, `Dependencies`) or sibling CSV files (`plan-draft.csv`, `raid.csv`, …).
+- Before the first write the agent keeps a `.backup` copy. Workbooks with charts, pivot tables, images, macros or formulas are left untouched and written to `<name>.agent-pm.xlsx` instead.
+- Approved work items are only ever appended as new rows to the task sheet; existing rows stay read-only.

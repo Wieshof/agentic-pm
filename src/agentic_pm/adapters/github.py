@@ -22,6 +22,7 @@ import os
 import re
 from datetime import UTC, date, datetime
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 
@@ -39,7 +40,9 @@ from agentic_pm.adapters.base import (
     EdgeKind,
     EventHandler,
     NewTask,
+    PullRequest,
     ReadOnlyAdapterError,
+    RepoFile,
     Task,
     TaskNotFoundError,
     TaskPatch,
@@ -64,6 +67,7 @@ _STATUS_LABELS: dict[str, TaskStatus] = {
 _NEXT_LINK = re.compile(r'<([^>]+)>;\s*rel="next"')
 _REPO_FROM_URL = re.compile(r"/repos/([^/]+/[^/]+)$")
 _SAFE_PART = re.compile(r"[A-Za-z0-9_.-]+")
+_SAFE_BRANCH = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$")
 
 
 def _ts(value: str | None) -> datetime | None:
@@ -434,6 +438,99 @@ class GitHubAdapter:
             await self._send("POST", f"/repos/{self._project_path(project)}/milestones", payload)
         ).json()
         return str(created.get("title") or title)
+
+    @staticmethod
+    def _branch_name(branch: str) -> str:
+        clean = branch.strip()
+        if (
+            not _SAFE_BRANCH.fullmatch(clean)
+            or ".." in clean
+            or "//" in clean
+            or clean.endswith(("/", ".lock", "."))
+        ):
+            raise InvalidReferenceError(f"invalid branch name: {branch!r}")
+        return clean
+
+    async def open_pull_request(
+        self,
+        project: str,
+        *,
+        branch: str,
+        title: str,
+        body: str,
+        files: list[RepoFile],
+        meta: AuditMeta,
+        base: str | None = None,
+    ) -> PullRequest:
+        """Create a branch, commit `files` in one tree commit, and open a pull request."""
+        if not self.capabilities.writes:
+            raise ReadOnlyAdapterError(
+                "writes are disabled for this project (set project.allow_writes: true)"
+            )
+        if not files:
+            raise ValueError("open_pull_request requires at least one file")
+        repo = self._project_path(project)
+        head = self._branch_name(branch)
+        base_branch = (
+            self._branch_name(base)
+            if base
+            else str((await self._get(f"/repos/{repo}")).json()["default_branch"])
+        )
+        ref_data = (
+            await self._get(f"/repos/{repo}/git/ref/heads/{quote(base_branch, safe='/')}")
+        ).json()
+        base_sha = str(ref_data["object"]["sha"])
+        commit_data = (await self._get(f"/repos/{repo}/git/commits/{base_sha}")).json()
+        base_tree = str(commit_data["tree"]["sha"])
+        tree_resp = (
+            await self._send(
+                "POST",
+                f"/repos/{repo}/git/trees",
+                {
+                    "base_tree": base_tree,
+                    "tree": [
+                        {"path": f.path, "mode": "100644", "type": "blob", "content": f.content}
+                        for f in files
+                    ],
+                },
+            )
+        ).json()
+        footer = render_audit_footer(meta, signing_key=self.signing_key)
+        commit_msg = f"{title}\n\n{meta.reason}\n\n{footer}".strip()
+        new_commit = (
+            await self._send(
+                "POST",
+                f"/repos/{repo}/git/commits",
+                {
+                    "message": commit_msg,
+                    "tree": str(tree_resp["sha"]),
+                    "parents": [base_sha],
+                },
+            )
+        ).json()
+        await self._send(
+            "POST",
+            f"/repos/{repo}/git/refs",
+            {"ref": f"refs/heads/{head}", "sha": str(new_commit["sha"])},
+        )
+        pr = (
+            await self._send(
+                "POST",
+                f"/repos/{repo}/pulls",
+                {
+                    "title": title,
+                    "head": head,
+                    "base": base_branch,
+                    "body": f"{body}\n\n{footer}".lstrip(),
+                },
+            )
+        ).json()
+        return PullRequest(
+            number=int(pr["number"]),
+            url=str(pr.get("html_url") or ""),
+            branch=head,
+            title=str(pr.get("title") or title),
+        )
 
     def subscribe(self, handler: EventHandler) -> Unsubscribe:
         self._handlers.append(handler)

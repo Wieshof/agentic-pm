@@ -31,7 +31,10 @@ from agentic_pm.adapters.base import (
     Edge,
     EventHandler,
     NewTask,
+    PullRequest,
     RecordWriter,
+    RepoFile,
+    RepoWriter,
     Task,
     TaskNotFoundError,
     TaskPatch,
@@ -316,6 +319,36 @@ class MultiTracker:
         a, b = self._same_source(key, [blocker, blocked])
         self._guard_text(key, blocked.label, meta.reason, meta)
         await self._writer(key).add_dependency(a, b, meta)
+
+    async def open_pull_request(
+        self,
+        project: str,
+        *,
+        branch: str,
+        title: str,
+        body: str,
+        files: list[RepoFile],
+        meta: AuditMeta,
+        base: str | None = None,
+    ) -> PullRequest:
+        key = self._source_for_project(project)
+        await self._load_titles(key)
+        text = "\n".join([title, body, meta.reason, *(f"{f.path}\n{f.content}" for f in files)])
+        self._guard_text(key, f"a pull request in '{key}'", text, meta)
+        adapter = self.adapters[key]
+        if not isinstance(adapter, RepoWriter):
+            raise CreateNotSupportedError(
+                f"agent-pm can't open pull requests in source '{key}' yet"
+            )
+        return await adapter.open_pull_request(
+            self.cfg.sources[key].project,
+            branch=branch,
+            title=title,
+            body=body,
+            files=files,
+            meta=meta,
+            base=base,
+        )
 
     def subscribe(self, handler: EventHandler) -> Unsubscribe:
         stops: list[Unsubscribe] = []

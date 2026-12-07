@@ -82,7 +82,12 @@ def _spreadsheet(project: Project, env: Mapping[str, str]) -> TrackerAdapter:
         raise AdapterConfigError(f"project.tracker_options for spreadsheet: {e}") from e
     if not project.repo:
         raise AdapterConfigError("project.repo (the file path) is required for spreadsheets")
-    return SpreadsheetAdapter(project.repo, options)
+    return SpreadsheetAdapter(
+        project.repo,
+        options,
+        allow_writes=project.allow_writes,
+        signing_key=env.get("AGENT_PM_SIGNING_KEY"),
+    )
 
 
 def _google_sheets(project: Project, env: Mapping[str, str]) -> TrackerAdapter:

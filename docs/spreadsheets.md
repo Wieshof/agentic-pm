@@ -74,6 +74,6 @@ Technical details:
 
 ## Limits (for now)
 
-- **Read-only.** The agent never writes to your file. If answers from chat should land in the sheet, use a shared [Google Sheet](google-sheets.md) instead.
+- **Existing rows stay read-only.** Without `allow_writes: true`, the file is never modified. With `allow_writes: true`, records and notes go into agent-owned sheets (`.xlsx`, with a `.backup` copy first, or `<name>.agent-pm.xlsx` if the workbook has charts/pivots/images/formulas) or sibling CSV files (`raid.csv`, `plan-draft.csv`, …), and approved work items are only ever appended. If answers from chat should update existing rows in place, use a shared [Google Sheet](google-sheets.md) instead.
 - **No change events.** The sheet is read at each brief, digest or `deps` run.
 - **One sheet per project.** Dependencies on GitHub or OpenProject items are reported but not yet checked; that comes with seams (step 4.0a, [ADR-0006](adr/0006-multiple-trackers-sources-and-seams.md)).

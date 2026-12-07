@@ -33,6 +33,7 @@ trackers:
     hierarchy: false
     events: polling
     records: sheet
+    creates: true
     mcp: none
     verified: true
     notes_en: Zero-setup start for solo operators and small teams; read on every run, every skipped row reported

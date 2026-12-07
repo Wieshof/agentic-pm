@@ -39,7 +39,7 @@ Siehe [Den Agenten betreiben](running.md).
 - **Abschluss:** Blocker werden in < 2 h sichtbar; mindestens eine Person ohne Tracker-Konto ist pro Pilotteam aktiv
 
 ## Phase 4 — Planung & Steuerung 🚧 in Arbeit
-Die Einträge liegen im Tracker oder im Repository, nie in einer Datenbank des Agenten ([ADR-0003](../adr/0003-pm-records-without-a-database.de.md)). **Reihenfolge und Entscheidungen: [Plan für Phase 4](plan-phase-4.md)**: 4.0a mehrere Tracker, Quellen und Nahtstellen ([ADR-0006](../adr/0006-multiple-trackers-sources-and-seams.de.md), ✅ [gebaut](sources.md)) → 4.0 Grundlage (Einträge anlegen, 🚧 [teilweise gebaut](records.md)) → PSP-Generator → RAID → Änderungssteuerung → Basispläne → Gesundheitscheck → Entscheidungen → Abschluss. Kalender zurückgestellt.
+Die Einträge liegen im Tracker oder im Repository, nie in einer Datenbank des Agenten ([ADR-0003](../adr/0003-pm-records-without-a-database.de.md)). **Reihenfolge und Entscheidungen: [Plan für Phase 4](plan-phase-4.md)**: 4.0a mehrere Tracker, Quellen und Nahtstellen ([ADR-0006](../adr/0006-multiple-trackers-sources-and-seams.de.md), ✅ [gebaut](sources.md)) → 4.0 Grundlage (Einträge anlegen, ✅ [gebaut](records.md)) → PSP-Generator → RAID → Änderungssteuerung → Basispläne → Gesundheitscheck → Entscheidungen → Abschluss. Kalender zurückgestellt.
 - **Projektstart / PSP-Generator:** Ein Sponsor beschreibt ein Ziel per Sprache, E-Mail oder Chat; der Agent entwirft Meilensteine, Arbeitspakete, Abnahmekriterien und erste Abhängigkeiten im Tracker, **als Entwurf zur Freigabe**
 - **RAID-Register:** Risiken, Annahmen, Probleme und Abhängigkeiten als Tracker-Einträge (`type:risk` …) mit Wahrscheinlichkeit × Auswirkung, Verantwortlichen und Gegenmaßnahme
 - **Änderungssteuerung:** Neuer Umfang, der über irgendeinen Kanal kommt („könntet ihr noch … einbauen“), wird mit seiner Auswirkung auf den Zeitplan markiert und **vor** dem Anlegen von Arbeitspaketen der Teamleitung zur Freigabe vorgelegt
@@ -49,10 +49,11 @@ Die Einträge liegen im Tracker oder im Repository, nie in einer Datenbank des A
 - **Qualität & Abschluss:** Abnahmekriterien und UAT-Status, Fehlertrends, Abschlussbericht und Lessons Learned
 - **Abschluss:** Ein Pilotprojekt läuft einen Monat lang mit RAID, Änderungssteuerung und Gesundheitscheck, gepflegt vom Agenten
 
-## Phase 5 — Scrum-Artefakte & gesprochene Briefings
+## Phase 5 — Scrum-Artefakte & gesprochene Briefings 🗓️ geplant
+**Reihenfolge und Entscheidungen: [Plan für Phase 5](plan-phase-5.md)**: Sprint- & DoD-Grundlage → Scrum-Kennzahlen, DoD & Backlog-Pflege → asynchrones Daily Scrum → Entwürfe für Review/Retro & Umgestaltungsvorschläge (nur als Entwurf) → gesprochene Briefings mit Sprachnachricht- & Telefon-Q&A → selbstlernender Takt per PR.
 - Interaktive gesprochene Statusbriefings mit Fragen und Antworten
 - Asynchrones Daily Scrum, Entwürfe für Sprint Review/Retro, DoD-Prüfungen
-- Entscheiden, ob der Agent Artefakte umgestaltet oder nur darüber berichtet
+- Fest berechnet berichten und Artefakt-Umgestaltungen nur als Entwurf zur Freigabe vorschlagen (nie eigenmächtig umbauen)
 - **Selbstlernender Takt:** monatliche Retrospektive des eigenen Arbeitstakts, als Pull Request für `team.yaml` vorgeschlagen
 - **Abschluss:** Ein Sprint läuft vollständig ohne separates Reporting-Dashboard
 

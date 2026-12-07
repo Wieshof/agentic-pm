@@ -2,7 +2,7 @@
 
 🇬🇧 English · 🇩🇪 [Deutsch](de/plan-phase-4.md)
 
-- **Status:** in progress: 4.0a built, 4.0 partly built
+- **Status:** in progress: 4.0a and 4.0 foundation built
 - **Date:** 2026-11-17
 - **Issues:** #48 #49 #50 #51 #52 #54 #55, #69 (several trackers, split from #59, done) and #70 (#53 deferred)
 
@@ -41,7 +41,7 @@ The agent works across several trackers without mirroring tickets. It's a transl
 
 ### 4.0 Foundation: creating records
 
-> **Status:** partly built ([records](records.md)). Done: the protocol, the `creates` / `records` capabilities, the record layer with the editable block and `record_labels`, the guard tiers for creating, isolation across sources, GitHub (issues, links, sub-issues, milestones), and plan drafts approved with one link (content hash, fresh request after edits, resumable). Still open: spreadsheet sheets and the repo writer.
+> **Status:** built ([records](records.md)). Done: the protocol, the `creates` / `records` capabilities, the record layer with the editable block and `record_labels`, the guard tiers for creating, isolation across sources, GitHub (issues, links, sub-issues, milestones, repo writer), spreadsheets (agent-owned sheets, backup, companion fallback, CSV sibling files, append-only task rows), and plan drafts approved with one link (content hash, fresh request after edits, resumable).
 
 Everything in Phase 4 creates things. Today the agent can only comment on and update existing tasks, and only on GitHub.
 

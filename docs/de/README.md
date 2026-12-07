@@ -42,6 +42,7 @@ Neu hier? Fang mit **[Deiner ersten Woche](first-week.md)** an. Sie hat einen We
 |-------|---------------------|
 | [Architektur](architecture.md) | Das Zielbild und der heutige Stand |
 | [Datenmodell](data-model.md) | Was wo liegt, und warum es keine Datenbank gibt |
-| [Plan für Phase 4](plan-phase-4.md) | Die nächsten Schritte im Detail |
+| [Plan für Phase 4](plan-phase-4.md) | Die Schritte für Phase 4 im Detail |
+| [Plan für Phase 5](plan-phase-5.md) | Scrum-Artefakte und gesprochene Briefings im Detail |
 | [Entscheidungen (ADRs)](../adr/) | Warum die Dinge so sind, wie sie sind |
 | [Mitwirken](../../CONTRIBUTING.de.md) · [Sicherheit](../../SECURITY.de.md) | Wie Du helfen kannst, wie Du ein Problem meldest |

@@ -12,7 +12,7 @@ from datetime import date, datetime
 from enum import StrEnum
 from typing import Protocol, runtime_checkable
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from agentic_pm.adapters.catalog import Capabilities
 
@@ -251,3 +251,45 @@ class MilestoneWriter(Protocol):
     async def create_milestone(
         self, project: str, title: str, due: date | None, description: str, meta: AuditMeta
     ) -> str: ...
+
+
+class RepoFile(_Model):
+    """A file committed via pull request (Phase 4)."""
+
+    path: str = Field(min_length=1, max_length=500)
+    content: str
+
+    @field_validator("path")
+    @classmethod
+    def _safe_path(cls, v: str) -> str:
+        clean = v.strip()
+        if not clean or clean.startswith("/") or "\\" in clean:
+            raise ValueError(f"invalid repository path: {v!r}")
+        parts = clean.split("/")
+        if any(p in ("", ".", "..", ".git") for p in parts):
+            raise ValueError(f"unsafe repository path: {v!r}")
+        return "/".join(parts)
+
+
+class PullRequest(_Model):
+    number: int
+    url: str
+    branch: str
+    title: str
+
+
+@runtime_checkable
+class RepoWriter(Protocol):
+    """Optional: adapters that can commit files and open a pull request (Phase 4)."""
+
+    async def open_pull_request(
+        self,
+        project: str,
+        *,
+        branch: str,
+        title: str,
+        body: str,
+        files: list[RepoFile],
+        meta: AuditMeta,
+        base: str | None = None,
+    ) -> PullRequest: ...

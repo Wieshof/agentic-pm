@@ -74,6 +74,6 @@ Technische Details:
 
 ## Grenzen (vorerst)
 
-- **Nur lesend.** Der Agent schreibt nie in Deine Datei. Sollen Antworten aus dem Chat in der Tabelle landen, nimm stattdessen eine geteilte [Google-Tabelle](google-sheets.md).
+- **Bestehende Zeilen bleiben schreibgeschützt.** Ohne `allow_writes: true` wird nichts geschrieben. Mit `allow_writes: true` landen Einträge und Notizen in eigenen Blättern des Agenten (`.xlsx` mit vorheriger `.backup`-Kopie oder `<Name>.agent-pm.xlsx` bei Diagrammen/Pivots/Bildern/Formeln) bzw. in CSV-Dateien daneben (`raid.csv`, `plan-draft.csv`, …), und freigegebene Arbeitspakete werden nur angehängt. Sollen Chat-Antworten bestehende Zeilen direkt ändern, nimm stattdessen eine geteilte [Google-Tabelle](google-sheets.md).
 - **Keine Änderungsereignisse.** Die Tabelle wird bei jedem Briefing, Wochenrückblick oder `deps`-Lauf gelesen.
 - **Eine Tabelle pro Projekt.** Abhängigkeiten zu GitHub- oder OpenProject-Einträgen werden gemeldet, aber noch nicht geprüft; das kommt mit den Nahtstellen (Schritt 4.0a, [ADR-0006](../adr/0006-multiple-trackers-sources-and-seams.de.md)).
