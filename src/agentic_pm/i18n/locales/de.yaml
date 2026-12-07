@@ -74,6 +74,24 @@ texts:
 
 
       Der Link gilt bis {expires}. Bearbeitet jemand den Entwurf vorher, frage ich für die neue Fassung neu. Danke! 💬'
+    change_approval_subject: '🙋 Dein OK gebraucht: Änderungsantrag {label} {title}'
+    change_approval_body: 'Hallo {name},
+
+
+      {actor} wünscht sich etwas Neues: {goal}
+
+
+      {impact}
+
+
+      Angelegt wird erst, wenn eine Teamleitung freigibt.
+
+
+      Hier kannst Du es Dir ansehen und entscheiden: {url}
+
+
+      Der Link gilt bis {expires}. Bearbeitet jemand den Antrag vorher, frage ich für die neue Fassung neu. Danke! 💬'
+    ack_change: 'Danke, {name}! Das klingt nach neuem Umfang, deshalb habe ich einen Änderungsantrag ({label}) mit der Auswirkung auf den Zeitplan geschrieben. {leads} entscheiden, bevor Arbeit angelegt wird. {impact}'
     why_high: es einen Kundentermin betrifft oder wer die Aufgabe verantwortet
     why_medium: es den Plan für Deine Aufgabe ändert
     pending_comment: '⏳ Vorschlag: {change}. Wartet auf die Bestätigung von {names}.'
@@ -299,6 +317,47 @@ texts:
     created: '✅ Freigegeben von {name}. Angelegt:'
     declined: 🙅 {name} hat sich gegen diesen Plan entschieden. Es wurde nichts angelegt.
     unreadable: '⚠️ Den Plan in diesem Entwurf konnte ich nicht lesen ({problem}), deshalb wurde nichts angelegt. Bitte korrigier den agent-pm-plan-Block; ich frage neu, sobald er lesbar ist.'
+  change:
+    title: Änderungsantrag
+    requested: 'Gewünscht von {name} per {channel}, zu {task}.'
+    impact: Auswirkung auf den Zeitplan
+    effort: 'Aufwand: etwa {hours} in {items}.'
+    done_by: 'Ab heute begonnen, wäre die neue Arbeit bis {date} fertig.'
+    slips: '{task} ist am {due} fällig und würde sich auf den {new_due} verschieben ({days} später).'
+    fits: 'Es passt noch vor den Termin von {task} ({due}).'
+    no_due: '{task} hat keinen Termin, es verschiebt sich also kein Datum.'
+    waiting: 'Außerdem warten auf {task}, mit einem Termin, der überholt würde: {tasks}'
+    capacity: 'Kapazität:'
+    pending: '⏳ Änderungsantrag mit {items} Arbeitspaketen. Wartet auf die Entscheidung von {names}. Vorher wird keine Arbeit angelegt.'
+    created: '✅ Freigegeben von {name}. Angelegt:'
+    declined: 🙅 {name} hat sich gegen diese Änderung entschieden. Es wurde nichts angelegt.
+    unreadable: '⚠️ Den Plan in diesem Änderungsantrag konnte ich nicht lesen ({problem}), deshalb wurde nichts angelegt. Bitte korrigier den agent-pm-plan-Block; ich frage neu, sobald er lesbar ist.'
+  wbs:
+    default_goal: Neues Projekt
+    q_scope: Was gehört dazu, und was ausdrücklich nicht?
+    q_target_date: Gibt es einen festen Termin, den der Plan halten muss?
+    q_success: Woran merken wir, dass das Ziel erreicht ist?
+    skeleton_milestone: Umfang abgestimmt
+    skeleton_item: Ziel klären und aufteilen
+    skeleton_description: Aus dem Ziel allein konnte ich noch keinen belastbaren Plan entwerfen. Bitte beantworte die offenen Fragen; dann lässt sich der Plan in diesem Entwurf aufteilen.
+    skeleton_acceptance: Umfang, Zieltermin und Erfolgskriterien sind aufgeschrieben
+    collision_note: '{who} hätte bis {by} mehr Arbeit fällig, als hineinpasst: {tasks}'
+    sponsor_subject: '❓ Ein paar Fragen zu Deinem Plan ({label}): {goal}'
+    sponsor_body: 'Hallo {name},
+
+
+      ich habe aus Deinem Ziel einen Plan entworfen ({label}). Ob er umgesetzt wird, entscheiden die Teamleitungen. Ein paar Antworten würden ihn besser machen:
+
+
+      {questions}
+
+
+      Antworte einfach hier oder bearbeite den Entwurf direkt.'
+    ack_plan: 'Danke, {name}! Ich habe einen Plan mit {milestones} Meilensteinen und {items} Arbeitspaketen entworfen ({label}). Die Teamleitungen sind um Freigabe gebeten.'
+    ack_skeleton: 'Danke, {name}! Daraus konnte ich noch keinen vollständigen Plan entwerfen, deshalb habe ich einen mit den offenen Fragen begonnen ({label}). Die Teamleitungen sind gebeten, ihn anzusehen.'
+    questions_intro: 'Ein paar Antworten würden ihn besser machen:'
+    which_source: 'Hallo {name}, in welches Projekt gehört dieser Plan? Schreib ihn bitte noch einmal als Antwort auf eine meiner Nachrichten zu diesem Projekt.'
+    no_writes: 'Sorry {name}, hier kann ich nichts im Tracker anlegen, deshalb konnte ich den Plan nicht entwerfen.'
   web:
     plan_intro: '{actor} hat in {task} einen Plan entworfen. Mit der Freigabe wird alles unten angelegt.'
     plan_changed_note: 'Achtung: Der Entwurf hat sich geändert, nachdem dieser Link verschickt wurde. Eine Freigabe schickt jetzt eine neue Anfrage für diese Fassung, statt etwas anzulegen.'
@@ -328,6 +387,9 @@ texts:
     lang_note: ' (auf {lang})'
     note_title: '### Notiz von {author} per {channel}'
 plurals:
+  work_items:
+    one: 1 Arbeitspaket
+    other: '{n} Arbeitspakete'
   days:
     zero: 0 Tage
     one: 1 Tag

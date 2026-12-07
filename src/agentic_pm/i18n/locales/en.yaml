@@ -74,6 +74,24 @@ texts:
 
 
       The link works until {expires}. If someone edits the draft first, I''ll ask again for the new version. Thanks! 💬'
+    change_approval_subject: '🙋 Your OK needed: change request {label} {title}'
+    change_approval_body: 'Hi {name},
+
+
+      {actor} asked for something new: {goal}
+
+
+      {impact}
+
+
+      Nothing is created until a lead approves it.
+
+
+      Have a look and decide here: {url}
+
+
+      The link works until {expires}. If someone edits the request first, I''ll ask again for the new version. Thanks! 💬'
+    ack_change: 'Thanks, {name}! This sounds like new scope, so I''ve written it up as a change request ({label}) with its effect on the timeline. {leads} decide before any work is created. {impact}'
     why_high: it affects a client deadline or who owns the task
     why_medium: it changes the plan for your task
     pending_comment: '⏳ Proposed: {change}. Waiting for {names} to confirm.'
@@ -299,6 +317,47 @@ texts:
     created: '✅ Approved by {name}. Created:'
     declined: 🙅 {name} decided not to go ahead with this plan. Nothing was created.
     unreadable: '⚠️ I couldn''t read the plan in this draft ({problem}), so nothing was created. Please fix the agent-pm-plan block; I''ll ask again when it''s readable.'
+  change:
+    title: Change request
+    requested: 'Asked for by {name} via {channel}, about {task}.'
+    impact: Timeline impact
+    effort: 'Effort: about {hours} in {items}.'
+    done_by: 'Starting today, the new work could be done by {date}.'
+    slips: '{task} is due {due} and would move to {new_due} ({days} later).'
+    fits: 'It still fits before {task} is due ({due}).'
+    no_due: '{task} has no due date, so no date moves.'
+    waiting: 'Also waiting for {task}, with a date that would be overtaken: {tasks}'
+    capacity: 'Capacity:'
+    pending: '⏳ Change request with {items} work items. Waiting for {names} to decide. No work is created before that.'
+    created: '✅ Approved by {name}. Created:'
+    declined: 🙅 {name} decided against this change. Nothing was created.
+    unreadable: '⚠️ I couldn''t read the plan in this change request ({problem}), so nothing was created. Please fix the agent-pm-plan block; I''ll ask again when it''s readable.'
+  wbs:
+    default_goal: New project
+    q_scope: What is in scope, and what is explicitly out of scope?
+    q_target_date: Is there a fixed date or deadline the plan must meet?
+    q_success: How will we know the goal is reached? What does success look like?
+    skeleton_milestone: Scope agreed
+    skeleton_item: Clarify the goal and break it down
+    skeleton_description: I couldn't draft a solid plan from the goal alone. Please answer the open questions; the plan can then be broken down in this draft.
+    skeleton_acceptance: Scope, target date and success criteria are written down
+    collision_note: '{who} would have more work due by {by} than fits: {tasks}'
+    sponsor_subject: '❓ A few questions about your plan ({label}): {goal}'
+    sponsor_body: 'Hi {name},
+
+
+      I''ve drafted a plan from your goal ({label}). The leads decide whether it goes ahead. A few answers would help make it better:
+
+
+      {questions}
+
+
+      Just reply here, or edit the draft directly.'
+    ack_plan: 'Thanks, {name}! I''ve drafted a plan with {milestones} milestones and {items} work items ({label}). The leads have been asked to approve it.'
+    ack_skeleton: 'Thanks, {name}! I couldn''t draft a full plan from that yet, so I''ve started one with the open questions ({label}). The leads have been asked to look at it.'
+    questions_intro: 'A few answers would help make it better:'
+    which_source: 'Hi {name}, which project should this plan go into? Please write it again in a reply to one of my messages about that project.'
+    no_writes: 'Sorry {name}, I can''t create anything in the tracker here, so I couldn''t draft the plan.'
   web:
     plan_intro: '{actor} drafted a plan in {task}. Approving creates everything below.'
     plan_changed_note: 'Heads-up: the draft changed after this link was sent. Approving now sends a fresh request for this version instead of creating anything.'
@@ -328,6 +387,9 @@ texts:
     lang_note: ' (in {lang})'
     note_title: '### Note from {author} via {channel}'
 plurals:
+  work_items:
+    one: 1 work item
+    other: '{n} work items'
   days:
     zero: 0 days
     one: 1 day

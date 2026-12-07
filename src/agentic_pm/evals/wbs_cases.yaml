@@ -1,0 +1,53 @@
+# Evaluation cases for the WBS generator (issue #48).
+# ticket_language: the language the plan must be written in.
+# items: [min, max] work items. must_contain: words (case-insensitive) the plan's
+# goal, milestones or work items must mention. team: handle → role.
+
+- id: small-en
+  ticket_language: en
+  items: [3, 15]
+  must_contain: [flyer]
+  team: {sam: designer, lea: lead}
+  goal: >-
+    We need a printed flyer for the open day on 14 March: design, a review with
+    the school board, printing 500 copies and handing them out in town.
+
+- id: small-de-to-en
+  ticket_language: en
+  items: [3, 15]
+  must_contain: [flyer]
+  team: {sam: designer, lea: lead}
+  goal: >-
+    Wir brauchen einen gedruckten Flyer für den Tag der offenen Tür am 14. März:
+    Gestaltung, Abstimmung mit der Schulleitung, Druck von 500 Stück und
+    Verteilen in der Stadt.
+
+- id: medium-en
+  ticket_language: en
+  items: [6, 40]
+  must_contain: [login]
+  team: {ana: backend, ben: frontend, lea: lead}
+  goal: >-
+    Add single sign-on to our web app. Users should log in with their company
+    account (OpenID Connect), existing accounts are linked by email, the old
+    password login stays available for three months, and support needs a short
+    how-to. Security wants a review before launch.
+
+- id: medium-de
+  ticket_language: de
+  items: [6, 40]
+  must_contain: [umzug]
+  team: {kai: it, mia: office, lea: lead}
+  goal: >-
+    Das Büro zieht Ende Juni in die neue Etage. Wir brauchen Netzwerk und
+    Drucker vor dem Umzug, eine Umzugsfirma, einen Plan, wer wo sitzt, und
+    eine Info an alle Kundinnen und Kunden über die neue Adresse.
+
+- id: medium-en-to-de
+  ticket_language: de
+  items: [4, 30]
+  must_contain: [newsletter]
+  team: {sam: marketing, lea: lead}
+  goal: >-
+    Start a monthly newsletter for our customers: pick a tool, design a
+    template, write the first issue, and make sure sign-ups comply with GDPR.

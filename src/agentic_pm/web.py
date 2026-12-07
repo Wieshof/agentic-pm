@@ -24,7 +24,7 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, Response
 from starlette.routing import Route
 
-from agentic_pm import i18n
+from agentic_pm import i18n, records
 from agentic_pm.actions import Guard
 from agentic_pm.adapters._text import format_hours
 from agentic_pm.adapters.base import Task
@@ -195,6 +195,8 @@ def create_app(
         if plan.digest() != req.digest:
             parts.append(f"<p><strong>{t['plan_changed_note']}</strong></p>")
         parts.append(f"<p><strong>{pt['goal']}:</strong> {html.escape(plan.goal)}</p>")
+        if impact := records.read_block(draft.description).get("impact"):
+            parts.append(f"<p>{html.escape(str(impact))}</p>")  # change requests
         for group, items in plan_groups(plan, pt["other_items"]):
             parts.append(f"<h3>{html.escape(group)}</h3><ul>" if group else "<ul>")
             for item in items:

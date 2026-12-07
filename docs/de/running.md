@@ -65,7 +65,7 @@ Ob der Agent schon gefragt hat, liest er aus seinem eigenen protokollierten Komm
 |---------------------|-------------|
 | eine Lösung | schreibt ein How-to ins Ticket |
 | ein Status-Update oder eine Frage | ergänzt sie als Notiz im Ticket |
-| neuer Umfang („könntet ihr noch …“) | sagt der Teamleitung Bescheid und legt **keine** Arbeit an (formale Änderungsanträge: #50) |
+| neuer Umfang („könntet ihr noch …“) | schreibt einen [Änderungsantrag](records.md#änderungsanträge) mit der Auswirkung auf den Zeitplan zur Freigabe; **keine** Arbeit vorher (ohne Freigaben: sagt der Teamleitung Bescheid) |
 | ein Dank oder Gruß | tut nichts |
 | von jemandem, der nicht in der Team-Datei steht | ignoriert sie |
 

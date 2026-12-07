@@ -65,7 +65,7 @@ Whether the agent already asked is read from its own audited comment on the tick
 |------------------|-------------|
 | a solution | writes a how-to on the ticket |
 | a status update or question | adds it to the ticket as a note |
-| new scope ("could you also add …") | tells the lead and creates **no** work (formal change requests: #50) |
+| new scope ("could you also add …") | writes a [change request](records.md#change-requests) with its timeline impact for the leads to approve; **no** work before that (without approvals: tells the leads) |
 | thanks or a greeting | does nothing |
 | from someone not in the team file | ignores it |
 

@@ -4,7 +4,7 @@
 
 Ab Phase 4 führt der Agent die Einträge eines Projekts: Risiken, Entscheidungen, Änderungsanträge, Planentwürfe und Meilensteine. Er führt sie **in Deinem Tracker**, als ganz normale Einträge, die Dein Team auch ohne den Agenten lesen und bearbeiten kann ([ADR-0003](../adr/0003-pm-records-without-a-database.de.md)). Eine Datenbank des Agenten gibt es nicht.
 
-> **Stand:** Die Grundlage (Schritt 4.0) ist gebaut, auch Planentwürfe mit einem einzigen Freigabelink. Bei GitHub und Tabellen (`.xlsx` / `.csv`) kann er Einträge, Verknüpfungen und Meilensteine anlegen. Als Nächstes kommen die Funktionen, die darauf aufbauen: ein aus einem Ziel entworfener Plan, das RAID-Register und die Änderungssteuerung ([Plan für Phase 4](plan-phase-4.md)).
+> **Stand:** Die Grundlage (Schritt 4.0) ist gebaut, auch Planentwürfe mit einem einzigen Freigabelink, und ebenso die ersten Funktionen darauf: ein [Plan aus einem Ziel](#ein-plan-aus-einem-ziel) (4.1) und [Änderungsanträge](#änderungsanträge) (4.3). Bei GitHub und Tabellen (`.xlsx` / `.csv`) kann er Einträge, Verknüpfungen und Meilensteine anlegen. Als Nächstes kommt das RAID-Register ([Plan für Phase 4](plan-phase-4.md)).
 
 ## Wie ein Eintrag aussieht
 
@@ -76,6 +76,46 @@ Die Teamleitungen bekommen einen einzigen Link. Die Freigabeseite zeigt den Plan
 | Wer freigibt, ist keine Teamleitung mehr | Nichts wird angelegt. |
 
 Der Link trägt nur den Entwurf und einen Hash seines Plans, deshalb bleibt er kurz, egal wie groß der Plan ist. Zuständige werden über ihr Kürzel aus der `team.yaml` zugeordnet; wer nicht zur Quelle gehört, bleibt ohne Zuständigkeit.
+
+## Ein Plan aus einem Ziel
+
+Beschreib ein Ziel, und der Agent entwirft den Plan dazu. Fragen kann jede und jeder im Team:
+
+- **E-Mail oder Chat:** Beginn die Nachricht mit `/plan` (oder `plan:`), dann das Ziel. Per E-Mail geht auch ein Betreff wie `Plan: Flyer für den Tag der offenen Tür`, mit den Details im Text.
+- **Kommandozeile:** `agent-pm plan --from ziel.md` zeigt den Entwurf, ohne etwas zu schreiben. Mit `--propose --as <Kürzel>` wird er geschrieben, und die Teamleitungen werden gefragt.
+
+So läuft es ab:
+
+1. Das lokale Modell entwirft Meilensteine, Arbeitspakete mit Abnahmekriterien, grobe Schätzungen, Abhängigkeiten und die **offenen Fragen**, die es beantwortet haben möchte. Es schreibt in der Ticketsprache, auch wenn das Ziel in einer anderen Sprache kommt.
+2. Bevor jemand den Entwurf sieht, wird er geprüft: Jedes Arbeitspaket gehört zu einem Meilenstein, Schätzungen liegen zwischen einer halben Stunde und vier Wochen, Zuständige sind echte Personen aus der `team.yaml`, keine Ticketnummer ist erfunden, es gibt keine Abhängigkeiten im Kreis, und der Text ist in der Ticketsprache. Liegt das Modell daneben, bekommt es mit der Liste der Probleme einen zweiten Versuch.
+3. Die Termine ergeben sich aus Abhängigkeiten und Schätzungen, Montag bis Freitag, ab heute. Hätte jemand neben der bestehenden Arbeit mehr fällig, als hineinpasst, wird daraus eine offene Frage im Entwurf.
+4. Der Entwurf wird als ein Eintrag `type:plan-draft` geschrieben (siehe [Planentwürfe](#planentwürfe)), und die Teamleitungen bekommen ihren Freigabelink. Du bekommst eine Antwort mit den offenen Fragen; beantworte sie oder bearbeite den Entwurf direkt.
+
+Schafft das Modell keinen Plan, der die Prüfung besteht, oder gibt es kein Modell, bekommst Du stattdessen einen kleinen Startplan: einen Meilenstein, ein Arbeitspaket „Ziel klären“ und Fragen zu Umfang, Zieltermin und Erfolg. Ein schwacher Plan wird nie vorgeschlagen.
+
+Bei mehreren Trackern landet der Plan in der Quelle der Nachricht, auf die Du geantwortet hast, oder in Deiner einzigen Quelle. Ist das unklar, fragt der Agent nach.
+
+Um lokale Modelle dafür zu vergleichen: `agent-pm eval --suite wbs --model <Modell>`.
+
+## Änderungsanträge
+
+Bittet jemand in irgendeinem Kanal um mehr bei einer Aufgabe („Könntest Du auch noch einen CSV-Export einbauen?“), gibt der Agent das nicht nur weiter. Er schreibt einen Eintrag `type:change-request` mit:
+
+- **der Bitte in den eigenen Worten der Person**, zitiert, dazu wer gefragt hat, wie und zu welcher Aufgabe
+- **der Auswirkung auf den Zeitplan**: Die neue Arbeit wird wie ein [Plan aus einem Ziel](#ein-plan-aus-einem-ziel) entworfen und ab heute eingeplant, und die Aufgabe, um die es ging, wartet darauf. Der Antrag sagt, wie viel Aufwand das ist, wann die neue Arbeit fertig sein könnte, ob sich der Termin der Aufgabe verschiebt und um wie viele Arbeitstage, welche wartenden Aufgaben überholt würden und wer mehr fällig hätte, als hineinpasst.
+- **den neuen Arbeitspaketen**, im selben `agent-pm-plan`-Block wie bei einem Planentwurf, damit Du sie vor der Entscheidung bearbeiten kannst
+
+Die Teamleitungen bekommen einen Freigabelink, mit der Auswirkung in der Nachricht. **Vor der Freigabe gibt es kein einziges Arbeitspaket.** Dann:
+
+| Was passiert | Ergebnis |
+|--------------|----------|
+| Eine Teamleitung gibt frei | Die Arbeitspakete werden wie bei einem Planentwurf angelegt. Die Aufgabe, um die es ging, wird so verknüpft, dass sie auf das letzte davon wartet. Der Antrag wird mit einer Liste des Angelegten geschlossen. |
+| Eine Teamleitung lehnt ab | Nichts wird angelegt. |
+| Jemand hat den Antrag nach dem Versand des Links bearbeitet | Nichts wird angelegt, und die Teamleitungen bekommen einen neuen Link. |
+
+Wer gefragt hat, bekommt eine kurze Antwort mit der Nummer des Antrags und der Auswirkung in einer Zeile. Die Nachricht bleibt außerdem wie bisher als Notiz an der Aufgabe.
+
+Dafür braucht es Freigaben (`AGENT_PM_SIGNING_KEY`) und einen Tracker, der anlegen kann. Ohne sie bekommen die Teamleitungen wie bisher nur Bescheid.
 
 ## Welche Tracker anlegen können
 

@@ -6,8 +6,11 @@
 |------------------------------------|-----------------------------------------------------|
 | solution                           | how-to section on the ticket, in ticket_language    |
 | status / question / no LLM         | the note is added to the ticket as-is               |
-| scope_change                       | leads are told; **no** work is created (#50 later)  |
+| scope_change                       | change request with impact for the leads (#50)      |
 | other (thanks, greetings)          | nothing is written                                  |
+
+A message starting with `/plan` (or an email subject `Plan: …`) is a goal: it
+becomes a plan draft for the leads (WBS generator, #48), whatever task it names.
 
 Every write is a low-risk comment with the audit footer. Messages from
 senders who are not in team.yaml are never acted on.
@@ -45,6 +48,8 @@ from agentic_pm.adapters.base import (
     TrackerEventKind,
 )
 from agentic_pm.audit import RiskTier, audit_meta_in
+from agentic_pm.changes import propose_change
+from agentic_pm.changes import summary as change_summary
 from agentic_pm.chat import tags
 from agentic_pm.config.team import TeamConfig
 from agentic_pm.email_routing import InboundMessage
@@ -53,6 +58,7 @@ from agentic_pm.knowledge import HOWTO_MARKERS, analyze, render_howto, render_no
 from agentic_pm.llm.base import LLMProvider
 from agentic_pm.messages import channel_label, language_name, render, status_name, tracker_name
 from agentic_pm.notify import Notifier
+from agentic_pm.wbs import draft_and_propose, goal_of, question_lines
 
 HOWTO_REQUEST = "howto-request"
 CHAT_CHANNELS = (Channel.MATRIX, Channel.SIGNAL)
@@ -76,13 +82,17 @@ class Router:
         self, handle: str, msg: InboundMessage, ref: TaskRef | None, key: str, **kw: str
     ) -> None:
         lang = self.cfg.language_of(handle)
+        text = render(lang, key, name=self.cfg.display_name(handle), **kw)
+        await self._say(handle, msg, ref, text)
+
+    async def _say(self, handle: str, msg: InboundMessage, ref: TaskRef | None, text: str) -> None:
         subject = msg.subject if msg.subject.lower().startswith("re:") else f"Re: {msg.subject}"
         if msg.channel is not Channel.EMAIL:
             subject = ""  # chat has no subject line
         await self.notifier.notify(
             handle,
             subject,
-            render(lang, key, name=self.cfg.display_name(handle), **kw),
+            text,
             ref=ref,
             in_reply_to=msg.message_id,
             channel=msg.channel.value,
@@ -97,6 +107,8 @@ class Router:
         if not msg.verified:
             return "ignored_unverified_sender"  # don't post in someone's name on a forged mail
         handle = msg.handle
+        if (goal := goal_of(msg.subject, msg.text)) is not None:
+            return await self.plan(msg, handle, goal)
         unknown = "ack_unknown_task" if msg.channel is Channel.EMAIL else "chat_unknown_task"
         if msg.ref is None or not self.cfg.belongs(handle, msg.ref.source):
             # A source the person isn't part of reads exactly like an unknown task,
@@ -162,6 +174,10 @@ class Router:
             return "writes_disabled"
         if ok and analysis is not None and analysis.kind == "scope_change":
             leads = self.cfg.leads_of(msg.ref.source)
+            if self.guard.signer is not None and leads:
+                change = await self.change_request(msg, task, handle, channel)
+                if change is not None:
+                    return change
             for lead in leads:
                 lang = self.cfg.language_of(lead)
                 await self.notifier.notify(
@@ -184,6 +200,80 @@ class Router:
         await self._reply(handle, msg, msg.ref, "ack_note", id=task.ref.id, url=url)
         checked = await self.triangulate(msg, task, handle)
         return f"note+{checked}" if checked else "note"
+
+    async def change_request(
+        self, msg: InboundMessage, task: Task, handle: str, channel: str
+    ) -> str | None:
+        """New scope (#50): a change request with its timeline impact for the leads.
+        None if the tracker can't take one; the caller then only tells the leads."""
+        assert msg.ref is not None
+        name = self.cfg.display_name(handle)
+        meta = AuditMeta(
+            actor=handle,
+            channel=msg.channel,
+            reason=f"change request from {msg.channel.value}",
+            source=msg.ref.source,
+        )
+        try:
+            _, impact, out = await propose_change(
+                self.guard, self.provider, msg.text, task, meta, requester=name, channel=channel
+            )
+        except ReadOnlyAdapterError:
+            return None
+        assert out.task is not None
+        leads = self.cfg.leads_of(msg.ref.source)
+        await self._reply(
+            handle,
+            msg,
+            out.task.ref,
+            "ack_change",
+            label=out.task.ref.label,
+            leads=", ".join(self.cfg.display_name(lead) for lead in leads),
+            impact=change_summary(impact, task, self.cfg.language_of(handle)),
+        )
+        return "change_requested"
+
+    async def plan(self, msg: InboundMessage, handle: str, goal: str) -> str:
+        """`/plan <goal>`: draft a plan for the leads to approve (WBS generator, #48).
+
+        Anyone in the team may ask; nothing but the draft is created until a lead
+        approves it. The open questions come back in the reply."""
+        lang = self.cfg.language_of(handle)
+        t = i18n.texts("wbs", lang)
+        name = self.cfg.display_name(handle)
+        source = msg.ref.source if msg.ref is not None else None
+        if self.cfg.multi:
+            if source is None:
+                mine = [k for k in self.cfg.sources if self.cfg.belongs(handle, k)]
+                source = mine[0] if len(mine) == 1 else None
+            if source is None or not self.cfg.belongs(handle, source):
+                await self._say(handle, msg, None, t["which_source"].format(name=name))
+                return "plan_which_source"
+        meta = AuditMeta(
+            actor=handle,
+            channel=msg.channel,
+            reason=f"plan requested by {msg.channel.value}",
+            source=source,
+        )
+        try:
+            wbs, sched, out = await draft_and_propose(
+                self.guard, self.provider, goal, meta, ask_sponsor=False
+            )
+        except ReadOnlyAdapterError:
+            await self._say(handle, msg, None, t["no_writes"].format(name=name))
+            return "writes_disabled"
+        assert out.task is not None
+        plan, label = sched.plan, out.task.ref.label
+        if wbs.skeleton:
+            text = t["ack_skeleton"].format(name=name, label=label)
+        else:
+            text = t["ack_plan"].format(
+                name=name, label=label, milestones=len(plan.milestones), items=len(plan.items)
+            )
+        if plan.questions:
+            text += f"\n\n{t['questions_intro']}\n{question_lines(plan)}"
+        await self._say(handle, msg, out.task.ref, text)
+        return "plan_skeleton" if wbs.skeleton else "plan_drafted"
 
     async def triangulate(self, msg: InboundMessage, task: Task, handle: str) -> str | None:
         """Ask once when a status claim in `msg` contradicts the tracker (#15)."""

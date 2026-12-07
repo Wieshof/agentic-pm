@@ -4,7 +4,7 @@
 
 From Phase 4 on, the agent keeps a project's records: risks, decisions, change requests, plan drafts and milestones. It keeps them **in your tracker**, as ordinary items your team can read and edit without the agent ([ADR-0003](adr/0003-pm-records-without-a-database.md)). There is no agent database.
 
-> **Status:** the foundation (step 4.0) is built, with plan drafts approved by one link. GitHub and spreadsheets (`.xlsx` / `.csv`) can create items, links and milestones. The features that use it come next: a plan drafted from a goal, the RAID register and change control ([Phase 4 plan](plan-phase-4.md)).
+> **Status:** the foundation (step 4.0) is built, with plan drafts approved by one link, and so are the first features on top of it: a [plan drafted from a goal](#a-plan-from-a-goal) (4.1) and [change requests](#change-requests) (4.3). GitHub and spreadsheets (`.xlsx` / `.csv`) can create items, links and milestones. The RAID register comes next ([Phase 4 plan](plan-phase-4.md)).
 
 ## How a record looks
 
@@ -76,6 +76,46 @@ The leads get one link. The approval page shows the plan as it is in the YAML bl
 | The approver is no longer a lead | Nothing is created. |
 
 The link only carries the draft and a hash of its plan, so it stays short however big the plan is. Owners are matched by their `team.yaml` handle; someone who doesn't belong to the source stays unassigned.
+
+## A plan from a goal
+
+Describe a goal, and the agent drafts the plan for you. Anyone in the team can ask:
+
+- **Email or chat:** start the message with `/plan` (or `plan:`), then the goal. In email, a subject like `Plan: Open day flyer` works too, with the details in the body.
+- **Command line:** `agent-pm plan --from goal.md` shows the draft without writing anything. Add `--propose --as <handle>` to write it and ask the leads.
+
+Here's what happens:
+
+1. The local model drafts milestones, work items with acceptance criteria, rough estimates, dependencies, and the **open questions** it would need answered. It writes them in the ticket language, even if the goal is in another language.
+2. A check looks at the draft before anyone sees it: every item belongs to a milestone, estimates are between half an hour and four weeks, owners are real people from `team.yaml`, no ticket numbers are made up, there are no circular dependencies, and the text is in the ticket language. If the model gets something wrong, it gets one more try with the list of problems.
+3. Dates are worked out from the dependencies and estimates, Monday to Friday, starting today. Where someone would have more due than fits next to their existing work, that becomes an open question on the draft.
+4. The draft is written as one `type:plan-draft` item (see [plan drafts](#plan-drafts)), and the leads get their approval link. You get a reply with the open questions; answer them or edit the draft directly.
+
+If the model can't produce a plan that passes the check, or there is no model, you get a small starter plan instead: one milestone, one "clarify the goal" item, and questions about scope, the target date and what success looks like. A weak plan is never proposed.
+
+With several trackers, the plan goes into the source of the message you replied to, or into your only source. If that's unclear, the agent asks.
+
+To compare local models on this, run `agent-pm eval --suite wbs --model <model>`.
+
+## Change requests
+
+When someone asks for more on a task, in any channel ("could you also add a CSV export?"), the agent doesn't just pass it on. It writes a `type:change-request` item with:
+
+- **the request in the person's own words**, quoted, plus who asked, how, and about which task
+- **the timeline impact**: the new work is drafted like a [plan from a goal](#a-plan-from-a-goal) and scheduled from today, and the task it was asked for waits for it. The change request says how much effort that is, when the new work could be done, whether the task's due date would move and by how many working days, which tasks waiting for it would be overtaken, and who would have more due than fits.
+- **the new work items**, in the same `agent-pm-plan` block as a plan draft, so you can edit them before deciding
+
+The leads get one approval link, with the impact in the message. **No work item exists before a lead approves.** Then:
+
+| What happens | Result |
+|--------------|--------|
+| A lead approves | The work items are created like a plan draft's. The task the request was about is linked to wait for the last of them. The change request is closed with a list of what was created. |
+| A lead declines | Nothing is created. |
+| Someone edited the request after the link was sent | Nothing is created, and the leads get a fresh link. |
+
+The person who asked gets a short reply with the change request's number and the impact in one line. The message is also kept on the task as a note, as before.
+
+This needs approvals (`AGENT_PM_SIGNING_KEY`) and a tracker that can create items. Without them, the leads are simply told about the request, as before.
 
 ## Which trackers can create
 

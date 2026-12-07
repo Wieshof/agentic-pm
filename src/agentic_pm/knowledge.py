@@ -22,7 +22,7 @@ from agentic_pm.messages import language_name
 Kind = Literal["solution", "status", "question", "scope_change", "other"]
 KINDS: tuple[str, ...] = ("solution", "status", "question", "scope_change", "other")
 MAX_FIELD = 300
-_ID = re.compile(r"#([A-Za-z0-9](?:[A-Za-z0-9_-]*[A-Za-z0-9])?)")  # 12, P-7, APP-12
+TICKET_ID = re.compile(r"#([A-Za-z0-9](?:[A-Za-z0-9_-]*[A-Za-z0-9])?)")  # 12, P-7, APP-12
 _WORD = re.compile(r"[^\W\d_]+")  # letters in any script
 
 
@@ -100,8 +100,8 @@ def check_analysis(a: Analysis, message: str, task_title: str, ticket_language: 
     for name, value in fields.items():
         if len(value) > MAX_FIELD:
             problems.append(f"{name} too long")
-    known = set(_ID.findall(message + " " + task_title))
-    invented = {i for v in fields.values() for i in _ID.findall(v)} - known
+    known = set(TICKET_ID.findall(message + " " + task_title))
+    invented = {i for v in fields.values() for i in TICKET_ID.findall(v)} - known
     if invented:
         problems.append(f"invented ticket ids: {sorted('#' + i for i in invented)}")
     if a.kind == "solution":

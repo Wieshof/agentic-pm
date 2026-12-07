@@ -2,7 +2,7 @@
 
 🇬🇧 [English](../plan-phase-4.md) · 🇩🇪 Deutsch
 
-- **Status:** in Arbeit: 4.0a und Grundlage 4.0 gebaut
+- **Status:** in Arbeit: 4.0a, Grundlage 4.0, PSP-Generator 4.1 und Änderungssteuerung 4.3 gebaut
 - **Datum:** 17.11.2026
 - **Issues:** #48 #49 #50 #51 #52 #54 #55, #69 (mehrere Tracker, aus #59 ausgegliedert, erledigt) und #70 (#53 zurückgestellt)
 
@@ -72,6 +72,8 @@ In Phase 4 legt fast alles etwas an. Heute kann der Agent nur bestehende Aufgabe
 
 ### 4.1 PSP-Generator (#48)
 
+> **Stand:** gebaut ([Anleitung](records.md#ein-plan-aus-einem-ziel)). Die Bitte an die Zuständigen, ihre Arbeitspakete nach der Freigabe zu bestätigen, ist noch nicht gebaut.
+
 Eine Auftraggeberin oder ein Auftraggeber beschreibt ein Ziel per E-Mail, Chat oder Sprachnachricht oder mit `agent-pm plan --from ziel.md`. Der Agent entwirft einen Plan:
 
 1. **Modell-Schritt** (lokales LLM, JSON-Schema): Meilensteine, Arbeitspakete mit Abnahmekriterien, grobe Schätzungen, Abhängigkeiten zwischen ihnen und **offene Fragen**, die er beantwortet braucht (Umfang, Rahmenbedingungen, Erfolgskriterien).
@@ -93,6 +95,8 @@ Eine Auftraggeberin oder ein Auftraggeber beschreibt ein Ziel per E-Mail, Chat o
 - Briefings und die Feierabend-Notiz zeigen neue, sich verschärfende, herrenlose oder überfällige Einträge. Der Wochenrückblick zeigt die Entwicklung der Bewertungen.
 
 ### 4.3 Änderungssteuerung (#50)
+
+> **Stand:** gebaut ([Anleitung](records.md#änderungsanträge)). Das Änderungsvolumen als Kennzahl kommt mit dem Gesundheitscheck (4.5).
 
 - Heute informiert eine `scope_change`-Nachricht nur die Teamleitung. Künftig wird daraus ein Eintrag `type:change-request` in den Worten der anfragenden Person, mit:
   - **Auswirkung auf den Zeitplan** (Was-wäre-wenn über die Abhängigkeiten)

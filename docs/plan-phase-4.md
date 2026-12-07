@@ -2,7 +2,7 @@
 
 🇬🇧 English · 🇩🇪 [Deutsch](de/plan-phase-4.md)
 
-- **Status:** in progress: 4.0a and 4.0 foundation built
+- **Status:** in progress: 4.0a, 4.0 foundation, 4.1 WBS generator and 4.3 change control built
 - **Date:** 2026-11-17
 - **Issues:** #48 #49 #50 #51 #52 #54 #55, #69 (several trackers, split from #59, done) and #70 (#53 deferred)
 
@@ -72,6 +72,8 @@ Everything in Phase 4 creates things. Today the agent can only comment on and up
 
 ### 4.1 WBS generator (#48)
 
+> **Status:** built ([guide](records.md#a-plan-from-a-goal)). Asking owners to confirm their items after approval is not built yet.
+
 A sponsor describes a goal by email, chat or voice note, or with `agent-pm plan --from goal.md`. The agent drafts a plan:
 
 1. **Model step** (local LLM, JSON schema): milestones, work items with acceptance criteria, rough estimates, dependencies between them, and **open questions** it needs answered (scope, constraints, success criteria).
@@ -93,6 +95,8 @@ A sponsor describes a goal by email, chat or voice note, or with `agent-pm plan 
 - Briefs and the end-of-day note show new, escalating, unowned or overdue-for-review items. The weekly digest shows score trends.
 
 ### 4.3 Change control (#50)
+
+> **Status:** built ([guide](records.md#change-requests)). Change volume as a KPI comes with the health check (4.5).
 
 - Today a `scope_change` message only tells the lead. Now it becomes a `type:change-request` item, in the requester's own words, with:
   - **timeline impact** (dependency what-if)

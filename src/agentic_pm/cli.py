@@ -314,7 +314,77 @@ async def _onboarding(args: argparse.Namespace) -> int:
     return 0
 
 
+async def _plan(args: argparse.Namespace) -> int:
+    from agentic_pm.adapters.base import AuditMeta, Channel
+    from agentic_pm.engine import DependencyGraph
+    from agentic_pm.plans import render_draft
+    from agentic_pm.runtime import build_runtime
+    from agentic_pm.wbs import (
+        collision_notes,
+        draft_and_propose,
+        generate_wbs,
+        schedule_plan,
+        team_context,
+    )
+
+    cfg, today = _load(args)
+    goal = Path(args.goal_file).read_text(encoding="utf-8").strip()
+    if not goal:
+        print("✗ the goal file is empty", file=sys.stderr)
+        return 2
+    source = args.source
+    if cfg.multi and source not in cfg.sources:
+        print(f"✗ name one source with --source ({', '.join(cfg.sources)})", file=sys.stderr)
+        return 2
+    if not cfg.multi:
+        source = None
+    if args.sponsor and args.sponsor not in cfg.people:
+        print(f"✗ unknown person: {args.sponsor}", file=sys.stderr)
+        return 2
+    adapter = _adapter(cfg, args, today)
+    rt = build_runtime(cfg, adapter, dry_run=args.dry_run, use_llm=not args.no_llm)
+    if args.propose:
+        if not args.sponsor:
+            print("✗ --propose needs --as <handle>: who asked for the plan", file=sys.stderr)
+            return 2
+        meta = AuditMeta(
+            actor=args.sponsor, channel=Channel.SYSTEM, reason="plan from goal file", source=source
+        )
+        wbs, sched, out = await draft_and_propose(rt.guard, rt.provider, goal, meta, today=today)
+        label = out.task.ref.label if out.task else "?"
+        kind = "skeleton plan" if wbs.skeleton else "plan"
+        print(f"✓ {kind} draft {label}: {out.message or out.status}")
+    else:
+        lang = cfg.ticket_language_of(source)
+        wbs = await generate_wbs(
+            rt.provider,
+            goal,
+            ticket_language=lang,
+            team=team_context(cfg, source),
+            valid_owners={h for h in cfg.people if cfg.belongs(h, source)},
+        )
+        graph = await DependencyGraph.build(adapter, source if source else cfg.scope)
+        if source:
+            graph = graph.subgraph(lambda t: t.ref.source == source)
+        sched = schedule_plan(wbs.plan, today, existing_graph=graph, cfg=cfg, source=source)
+        if sched.collisions:
+            notes = collision_notes(sched, cfg, lang)
+            sched.plan = sched.plan.model_copy(
+                update={"questions": [*sched.plan.questions, *notes][:20]}
+            )
+        print(render_draft(sched.plan, lang))
+        print("\n(preview only: run again with --propose --as <handle> to send it to the leads)")
+    if wbs.skeleton:
+        print(f"⚠️  skeleton plan: {'; '.join(wbs.problems)}", file=sys.stderr)
+    print(f"critical path: {' → '.join(sched.critical_path)} · ends {sched.project_end}")
+    return 0
+
+
 def _eval(args: argparse.Namespace) -> int:
+    if args.suite == "wbs":
+        from agentic_pm.evals.wbs import run as run_wbs
+
+        return asyncio.run(run_wbs(args.model, args.base_url, args.reasoning_effort, args.cases))
     if args.suite == "knowledge":
         from agentic_pm.evals.knowledge import run as run_knowledge
 
@@ -376,9 +446,19 @@ def main(argv: list[str] | None = None) -> int:
     t.add_argument("--tier", type=int, choices=[1, 2, 3])
     t.add_argument("--write-docs", action="store_true", help="update the matrix in docs/")
     t.add_argument("--check-docs", action="store_true", help="fail if docs are outdated")
+    pl = sub.add_parser("plan", help="draft a plan from a goal (preview, or --propose)")
+    common(pl)
+    pl.add_argument("--from", dest="goal_file", required=True, help="text or Markdown goal")
+    pl.add_argument("--source", help="which source the plan goes into (several trackers)")
+    pl.add_argument("--as", dest="sponsor", help="team handle of whoever asked for the plan")
+    pl.add_argument(
+        "--propose", action="store_true", help="write the draft and ask the leads to approve"
+    )
+    pl.add_argument("--dry-run", action="store_true", help="print messages instead of sending")
+    pl.add_argument("--no-llm", action="store_true", help="skip the model (skeleton plan)")
     e = sub.add_parser("eval", help="evaluate the brief summary against a local model")
     e.add_argument("--model", required=True)
-    e.add_argument("--suite", choices=["brief", "knowledge"], default="brief")
+    e.add_argument("--suite", choices=["brief", "knowledge", "wbs"], default="brief")
     e.add_argument("--base-url", default="http://localhost:11434/v1")
     e.add_argument("--reasoning-effort", default="none")
     e.add_argument("--cases", help="YAML file with cases (default: built-in set)")
@@ -404,6 +484,8 @@ def main(argv: list[str] | None = None) -> int:
         return asyncio.run(_run(args))
     if args.cmd == "trackers":
         return _trackers(args)
+    if args.cmd == "plan":
+        return asyncio.run(_plan(args))
     if args.cmd == "eval":
         return _eval(args)
     return 2

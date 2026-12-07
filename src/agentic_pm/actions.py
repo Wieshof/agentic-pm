@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import contextlib
 from datetime import UTC, date, datetime
 
 from pydantic import BaseModel
@@ -18,10 +19,12 @@ from agentic_pm import i18n, records
 from agentic_pm.adapters.base import (
     CLOSED_STATUSES,
     AuditMeta,
+    CreateNotSupportedError,
     NewTask,
     ReadOnlyAdapterError,
     RecordType,
     Task,
+    TaskNotFoundError,
     TaskPatch,
     TaskRef,
     TaskStatus,
@@ -41,6 +44,12 @@ from agentic_pm.knowledge import inert
 from agentic_pm.messages import describe_patch, render
 from agentic_pm.notify import Notifier
 from agentic_pm.plans import Plan, draft_problem, item_description, read_draft, render_draft
+
+# Records that carry a plan and are approved with one link, and their text area.
+PLAN_KINDS: dict[RecordType, str] = {
+    RecordType.PLAN_DRAFT: "plan",
+    RecordType.CHANGE_REQUEST: "change",
+}
 
 
 class Outcome(BaseModel):
@@ -284,28 +293,42 @@ class Guard:
     def _actor_name(self, actor: str) -> str:
         return self.cfg.display_name(actor) if actor in self.cfg.people else actor
 
-    async def propose_plan(self, project: str, plan: Plan, meta: AuditMeta) -> Outcome:
+    async def propose_plan(
+        self,
+        project: str,
+        plan: Plan,
+        meta: AuditMeta,
+        *,
+        kind: RecordType = RecordType.PLAN_DRAFT,
+        preamble: str = "",
+        fields: records.Fields | None = None,
+    ) -> Outcome:
         """Write the plan as one draft item and ask the leads to approve it.
 
         The draft is a record (low-risk); nothing in it is created until a lead
-        approves the exact plan they were shown."""
+        approves the exact plan they were shown. A change request (`kind`) is the
+        same, with the request and its impact (`preamble`) above the plan."""
         self._require_writes()
         if self.signer is None:
             raise RuntimeError("approvals need AGENT_PM_SIGNING_KEY")
+        if kind not in PLAN_KINDS:
+            raise ValueError(f"{kind} can't carry a plan")
         lang = self.cfg.ticket_language_of(meta.source)
         goal = " ".join(plan.goal.split())
-        title = f"{i18n.texts('plan', lang)['title']}: {goal}"
+        title = f"{i18n.texts(PLAN_KINDS[kind], lang)['title']}: {goal}"
         if len(title) > 120:
             title = title[:119].rstrip() + "…"
+        body = render_draft(plan, lang)
+        if preamble.strip():
+            body = f"{preamble.strip()}\n\n{body}"
         draft = await self.create(
-            project,
-            NewTask(title=title, description=render_draft(plan, lang), type=RecordType.PLAN_DRAFT),
-            meta,
+            project, NewTask(title=title, description=body, type=kind), meta, fields=fields
         )
         return await self._request_plan(draft, plan, meta)
 
     async def _request_plan(self, draft: Task, plan: Plan, meta: AuditMeta) -> Outcome:
         assert self.signer is not None
+        area = PLAN_KINDS.get(records.record_type(draft, self.cfg) or RecordType.PLAN_DRAFT, "plan")
         approvers = self.cfg.leads_of(draft.ref.source)
         exp = self.signer.now() + self.ttl
         request: PlanApproval | None = None
@@ -322,15 +345,16 @@ class Guard:
             lang = self.cfg.language_of(handle)
             await self.notifier.notify(
                 handle,
-                render(lang, "plan_approval_subject", label=draft.ref.label, title=draft.title),
+                render(lang, f"{area}_approval_subject", label=draft.ref.label, title=draft.title),
                 render(
                     lang,
-                    "plan_approval_body",
+                    f"{area}_approval_body",
                     name=self.cfg.display_name(handle),
                     actor=self._actor_name(meta.actor),
                     goal=" ".join(plan.goal.split()),
                     milestones=len(plan.milestones),
                     items=len(plan.items),
+                    impact=inert(str(records.read_block(draft.description).get("impact") or "")),
                     url=self.approval_url(self.signer.sign(request)),
                     expires=self._expires(exp),
                 ),
@@ -341,7 +365,7 @@ class Guard:
             await self.adapter.add_comment(
                 draft.ref,
                 i18n.text(
-                    "plan",
+                    area,
                     lang,
                     "pending",
                     milestones=len(plan.milestones),
@@ -389,8 +413,10 @@ class Guard:
 
         if req.approver not in self.cfg.people or req.approver not in self.cfg.leads_of(source):
             return outcome("stale", "You are no longer a lead for this plan.")
-        if records.record_type(draft, self.cfg) is not RecordType.PLAN_DRAFT:
+        kind = records.record_type(draft, self.cfg)
+        if kind not in PLAN_KINDS:
             return outcome("stale", "This item is no longer a plan draft.")
+        area = PLAN_KINDS[kind]
         for c in draft.comments:
             m = audit_meta_in(c.body, self.signer.key)
             if m is None or m.request_id != req.request_id:
@@ -401,7 +427,7 @@ class Guard:
                 return outcome("already_applied")
         if not approve:
             await self.adapter.add_comment(
-                draft.ref, i18n.text("plan", lang, "declined", name=name), meta
+                draft.ref, i18n.text(area, lang, "declined", name=name), meta
             )
             return outcome("declined")
         if draft.status in CLOSED_STATUSES:
@@ -410,7 +436,7 @@ class Guard:
         if plan is None:
             problem = draft_problem(draft.description) or "?"
             await self.adapter.add_comment(
-                draft.ref, i18n.text("plan", lang, "unreadable", problem=inert(problem)), meta
+                draft.ref, i18n.text(area, lang, "unreadable", problem=inert(problem)), meta
             )
             return outcome("unreadable", problem)
         if plan.digest() != req.digest:
@@ -419,12 +445,37 @@ class Guard:
             return outcome("changed")
         created = await self._apply_plan(draft, plan, req)
         done = meta.model_copy(update={"approved_by": req.approver})
+        if kind is RecordType.CHANGE_REQUEST:
+            await self._link_change(draft, plan, created, done)
         listing = "\n".join(f"- {t.ref.label} {t.title}" for t in created)
         await self.adapter.add_comment(
-            draft.ref, f"{i18n.text('plan', lang, 'created', name=name)}\n\n{listing}", done
+            draft.ref, f"{i18n.text(area, lang, 'created', name=name)}\n\n{listing}", done
         )
         await self.adapter.update_fields(draft.ref, TaskPatch(status=TaskStatus.DONE), done)
         return outcome("applied", created=[t.ref for t in created])
+
+    async def _link_change(
+        self, draft: Task, plan: Plan, created: list[Task], meta: AuditMeta
+    ) -> None:
+        """An approved change extends the task it was asked for: that task now also
+        waits for the new work (its last items, the ones nothing else waits for)."""
+        affects = records.read_block(draft.description).get("affects")
+        if not isinstance(affects, str | int) or not str(affects).strip():
+            return
+        # The request was filed next to the task it extends: same tracker, project, source.
+        ref = draft.ref.model_copy(update={"id": str(affects).strip().lstrip("#")})
+        try:
+            target = await self.adapter.get_task(ref)
+        except TaskNotFoundError:
+            return
+        if target.status in CLOSED_STATUSES:
+            return
+        waited_on = {b for i in plan.items for b in i.blocked_by}
+        by_key = dict(zip((i.key for i in plan.items), created, strict=True))
+        for item in plan.items:
+            if item.key not in waited_on:
+                with contextlib.suppress(CreateNotSupportedError):
+                    await self.link(by_key[item.key].ref, ref, meta)
 
     async def _apply_plan(self, draft: Task, plan: Plan, req: PlanApproval) -> list[Task]:
         """Milestones, then items in dependency order. An earlier run that stopped
