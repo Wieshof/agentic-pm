@@ -4,7 +4,7 @@
 
 Ab Phase 4 führt der Agent die Einträge eines Projekts: Risiken, Entscheidungen, Änderungsanträge, Planentwürfe und Meilensteine. Er führt sie **in Deinem Tracker**, als ganz normale Einträge, die Dein Team auch ohne den Agenten lesen und bearbeiten kann ([ADR-0003](../adr/0003-pm-records-without-a-database.de.md)). Eine Datenbank des Agenten gibt es nicht.
 
-> **Stand:** Die Grundlage (Schritt 4.0) ist gebaut, auch Planentwürfe mit einem einzigen Freigabelink, und ebenso die ersten Funktionen darauf: ein [Plan aus einem Ziel](#ein-plan-aus-einem-ziel) (4.1), das [RAID-Register](#das-raid-register) (4.2), [Änderungsanträge](#änderungsanträge) (4.3) und [Basispläne](#basispläne) (4.4). Bei GitHub und Tabellen (`.xlsx` / `.csv`) kann er Einträge, Verknüpfungen und Meilensteine anlegen. Als Nächstes kommt der monatliche Gesundheitscheck ([Plan für Phase 4](plan-phase-4.md)).
+> **Stand:** Die Grundlage (Schritt 4.0) ist gebaut, auch Planentwürfe mit einem einzigen Freigabelink, und ebenso die ersten Funktionen darauf: ein [Plan aus einem Ziel](#ein-plan-aus-einem-ziel) (4.1), das [RAID-Register](#das-raid-register) (4.2), [Änderungsanträge](#änderungsanträge) (4.3) [Basispläne](#basispläne) (4.4) und der [monatliche Gesundheitscheck](#der-monatliche-gesundheitscheck) (4.5). Bei GitHub und Tabellen (`.xlsx` / `.csv`) kann er Einträge, Verknüpfungen und Meilensteine anlegen. Als Nächstes kommen Entscheidungen und Besprechungen ([Plan für Phase 4](plan-phase-4.md)).
 
 ## Wie ein Eintrag aussieht
 
@@ -173,6 +173,23 @@ Im **Wochen-Digest** sehen die Teamleitungen dann:
 Der Puffer ergibt sich aus Abhängigkeiten und Schätzungen: wie viele Tage sich eine Aufgabe verschieben kann, bevor ihr eigener Termin oder der Termin von etwas, das auf sie wartet, verpasst wird.
 
 Dafür braucht es einen Tracker mit Repository, in dem der Agent Pull Requests öffnen kann, heute also GitHub. In anderen Trackern bekommst Du den kritischen Pfad im Digest trotzdem.
+
+## Der monatliche Gesundheitscheck
+
+Einmal im Monat (`monthly_health_check` in [Deinem Takt](running.md), standardmäßig am letzten Freitag) bekommt jede Teamleitung einen kurzen Bericht über die letzten 30 Tage ihres Teils des Projekts. Er wird live aus Tracker und Repository berechnet, mit festen Regeln und ohne Raten durch ein Modell:
+
+| Bereich | Was er zählt | 🟠 gelb, wenn | 🔴 rot, wenn |
+|---|---|---|---|
+| **Zeitplan** | Anteil der erledigten Arbeit, die bis zu ihrem Termin fertig war, und jeder Meilenstein gegen den neuesten [Basisplan](#basispläne) | ein Meilenstein im Verzug ist, oder unter 85 % pünktlich | ein Meilenstein mehr als 7 Tage im Verzug ist, oder unter 60 % pünktlich |
+| **Umfang** | gestellte [Änderungsanträge](#änderungsanträge): freigegeben, abgelehnt, offen, und um wie viele Tage die freigegebenen Termine verschoben haben | überhaupt Termine verschoben wurden, oder 3 oder mehr Anträge | Termine um mehr als 10 Tage verschoben wurden, oder mehr als 5 Anträge |
+| **Risiken** | offene [RAID-Einträge](#das-raid-register), die hohen (Wert 12 oder mehr), ihr Alter, überfällige Prüfungen, Einträge ohne Zuständige | ein hoher Eintrag, eine überfällige Prüfung oder ein Eintrag ohne Zuständige | ein Wert von 20 oder mehr, oder 3 oder mehr hohe Einträge |
+| **Wissen** | wie viele erledigte Aufgaben ein How-to bekommen haben | unter 30 % | – |
+
+Ein Bereich ohne Daten (keine Termine, kein Basisplan, nichts erledigt) ist ⚪ grau, nicht grün. Jeder Bereich zeigt seine Zahlen und die Gründe, warum er nicht grün ist. Am Ende stehen die **nötigen Entscheidungen**: Änderungsanträge und Planentwürfe, die auf Freigabe warten, verrutschte Meilensteine, hohe Risiken ohne Zuständige.
+
+Wie alles andere geht es um die Arbeit, nie um Menschen: keine Namen, keine Zahlen pro Person ([ADR-0004](../adr/0004-people-data-boundaries.de.md)).
+
+Jederzeit ansehen: `agent-pm health` (oder `agent-pm health --demo`).
 
 ## Welche Tracker anlegen können
 

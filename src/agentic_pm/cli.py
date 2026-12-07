@@ -429,6 +429,38 @@ async def _baseline(args: argparse.Namespace) -> int:
     return 0
 
 
+async def _health(args: argparse.Namespace) -> int:
+    from agentic_pm import health, raid
+    from agentic_pm.engine import DependencyGraph
+    from agentic_pm.runtime import build_runtime
+
+    cfg, today = _load(args)
+    leads = cfg.all_leads()
+    lead = args.person or (leads[0] if leads else "")
+    if lead not in cfg.people:
+        print(f"✗ unknown lead: {lead}", file=sys.stderr)
+        return 2
+    adapter = _adapter(cfg, args, today)
+    rt = build_runtime(cfg, adapter, dry_run=True, use_llm=False)
+    graph = raid.work_only(await DependencyGraph.build(adapter, cfg.scope), cfg)
+    inputs = await health.gather(
+        cfg,
+        adapter,
+        graph,
+        today,
+        lead,
+        raid_items=await raid.register(adapter, cfg),
+        baselines=await rt.agreed_baselines(),
+        signing_key=rt.guard.signer.key if rt.guard.signer else None,
+    )
+    lang = cfg.language_of(lead)
+    subject, text = health.render(
+        health.evaluate(inputs, today, lang), lang, cfg.display_name(lead)
+    )
+    print(f"{subject}\n\n{text}")
+    return 0
+
+
 def _eval(args: argparse.Namespace) -> int:
     if args.suite == "wbs":
         from agentic_pm.evals.wbs import run as run_wbs
@@ -511,6 +543,9 @@ def main(argv: list[str] | None = None) -> int:
     bl.add_argument("--propose", action="store_true", help="open a pull request a lead merges")
     bl.add_argument("--as", dest="sponsor", help="team handle asking for it (audit trail)")
     bl.add_argument("--reason", help="why, for the pull request and the audit trail")
+    hc = sub.add_parser("health", help="show the monthly health check for a lead")
+    common(hc)
+    hc.add_argument("--person", help="lead handle (default: the first lead)")
     e = sub.add_parser("eval", help="evaluate the brief summary against a local model")
     e.add_argument("--model", required=True)
     e.add_argument("--suite", choices=["brief", "knowledge", "wbs"], default="brief")
@@ -543,6 +578,8 @@ def main(argv: list[str] | None = None) -> int:
         return asyncio.run(_plan(args))
     if args.cmd == "baseline":
         return asyncio.run(_baseline(args))
+    if args.cmd == "health":
+        return asyncio.run(_health(args))
     if args.cmd == "eval":
         return _eval(args)
     return 2

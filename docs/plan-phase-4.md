@@ -2,7 +2,7 @@
 
 🇬🇧 English · 🇩🇪 [Deutsch](de/plan-phase-4.md)
 
-- **Status:** in progress: 4.0a, 4.0 foundation, 4.1 WBS generator, 4.2 RAID register, 4.3 change control and 4.4 baselines built
+- **Status:** in progress: 4.0a, 4.0 foundation, 4.1 WBS generator, 4.2 RAID register, 4.3 change control, 4.4 baselines and 4.5 health check built
 - **Date:** 2026-11-17
 - **Issues:** #48 #49 #50 #51 #52 #54 #55, #69 (several trackers, split from #59, done) and #70 (#53 deferred)
 
@@ -98,7 +98,7 @@ A sponsor describes a goal by email, chat or voice note, or with `agent-pm plan 
 
 ### 4.3 Change control (#50)
 
-> **Status:** built ([guide](records.md#change-requests)). Change volume as a KPI comes with the health check (4.5).
+> **Status:** built ([guide](records.md#change-requests)). Change volume shows up in the [health check](records.md#the-monthly-health-check).
 
 - Today a `scope_change` message only tells the lead. Now it becomes a `type:change-request` item, in the requester's own words, with:
   - **timeline impact** (dependency what-if)
@@ -115,6 +115,8 @@ A sponsor describes a goal by email, chat or voice note, or with `agent-pm plan 
 - Slippage against the baseline per milestone appears in the weekly digest.
 
 ### 4.5 Monthly health check (#54)
+
+> **Status:** built ([guide](records.md#the-monthly-health-check)). Defect trend and risk resolution come with 4.7.
 
 - Fills today's `monthly_health_check` stub with:
   - on-time rate and slippage against the baseline

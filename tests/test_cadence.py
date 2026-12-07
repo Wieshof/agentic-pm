@@ -144,6 +144,6 @@ async def test_runtime_jobs_and_dry_run(capsys: pytest.CaptureFixture[str]) -> N
     assert names == ["briefs 08:00", "briefs 09:00", "end_of_day", "weekly_digest"]
     assert await rt.run_once("briefs") == 2  # alex by email, sam in chat (Signal)
     assert {s.channel for s in rt.notifier.sent} >= {"signal"}  # type: ignore[attr-defined]
-    assert await rt.run_once("monthly_health_check") == 0
+    assert await rt.run_once("monthly_health_check") == 1  # one lead in the example
     with pytest.raises(ValueError):
         await rt.run_once("nonsense")

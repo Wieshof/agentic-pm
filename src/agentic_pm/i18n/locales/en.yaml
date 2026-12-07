@@ -317,6 +317,40 @@ texts:
     created: '✅ Approved by {name}. Created:'
     declined: 🙅 {name} decided not to go ahead with this plan. Nothing was created.
     unreadable: '⚠️ I couldn''t read the plan in this draft ({problem}), so nothing was created. Please fix the agent-pm-plan block; I''ll ask again when it''s readable.'
+  health:
+    subject: '{icon} Monthly health check: {rag}'
+    hello: 'Hi {name}, here''s how the project is doing ({since} to {today}). Everything here is about the work, never about people.'
+    area_schedule: Schedule
+    area_scope: Scope
+    area_risks: Risks
+    area_knowledge: Knowledge
+    rag_green: on track
+    rag_amber: needs attention
+    rag_red: at risk
+    rag_grey: not enough data yet
+    on_time: '{pct}% finished on time ({on} of {n} with a due date)'
+    milestones: '{late} of {n} milestones later than the baseline of {date}'
+    slip: '{milestone} is {days} behind the baseline'
+    low_on_time: 'only {pct}% finished on time'
+    no_schedule_data: no finished work with a due date and no baseline yet
+    changes: '{n} change requests: {approved} approved, {declined} declined, {waiting} waiting'
+    change_impact: 'approved changes: about {hours}h of extra work, dates moved by {days} in total'
+    changes_moved: 'approved changes moved dates by {days}'
+    many_changes: '{n} change requests in a month'
+    raid: '{n} open RAID items, {high} of them high (score 12 or more)'
+    risk_age: 'average age {avg}, oldest {oldest}'
+    overdue_reviews: '{n} overdue for review'
+    unowned: '{n} nobody owns'
+    high: '{task} (score {score})'
+    howtos: '{n} of {of} finished tasks got a how-to'
+    few_howtos: few how-tos for the work that was finished
+    nothing_finished: nothing finished in this period
+    decisions: 🧭 Decisions needed
+    decide_slip: 'Move the date of {milestone}, cut scope, or add help?'
+    decide_change: 'Approve or decline the change request {task}'
+    decide_plan: 'Approve or decline the plan draft {task}'
+    decide_owner: 'Who owns {task}?'
+    bye: Just reply if you'd like to talk any of this through. 💬
   baseline:
     pr_title: 'Baseline {date}'
     pr_body: 'A new baseline: {milestones} milestones and {items} with their dates, as they are now.

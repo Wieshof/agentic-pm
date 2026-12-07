@@ -4,7 +4,7 @@
 
 From Phase 4 on, the agent keeps a project's records: risks, decisions, change requests, plan drafts and milestones. It keeps them **in your tracker**, as ordinary items your team can read and edit without the agent ([ADR-0003](adr/0003-pm-records-without-a-database.md)). There is no agent database.
 
-> **Status:** the foundation (step 4.0) is built, with plan drafts approved by one link, and so are the first features on top of it: a [plan drafted from a goal](#a-plan-from-a-goal) (4.1), the [RAID register](#the-raid-register) (4.2), [change requests](#change-requests) (4.3) and [baselines](#baselines) (4.4). GitHub and spreadsheets (`.xlsx` / `.csv`) can create items, links and milestones. The monthly health check comes next ([Phase 4 plan](plan-phase-4.md)).
+> **Status:** the foundation (step 4.0) is built, with plan drafts approved by one link, and so are the first features on top of it: a [plan drafted from a goal](#a-plan-from-a-goal) (4.1), the [RAID register](#the-raid-register) (4.2), [change requests](#change-requests) (4.3) [baselines](#baselines) (4.4) and the [monthly health check](#the-monthly-health-check) (4.5). GitHub and spreadsheets (`.xlsx` / `.csv`) can create items, links and milestones. Decisions and meetings come next ([Phase 4 plan](plan-phase-4.md)).
 
 ## How a record looks
 
@@ -173,6 +173,23 @@ In the **weekly digest**, leads then see:
 Float is worked out from the dependencies and estimates: how many days a task can slip before its own date, or a date of something waiting for it, is missed.
 
 This needs a tracker with a repository the agent can open pull requests in, which today means GitHub. On other trackers you still get the critical path in the digest.
+
+## The monthly health check
+
+Once a month (`monthly_health_check` in [your cadence](running.md), by default the last Friday), each lead gets a short report on the last 30 days of their part of the project. It's computed live from the tracker and the repository, with fixed rules and no model guesswork:
+
+| Area | What it counts | 🟠 amber when | 🔴 red when |
+|---|---|---|---|
+| **Schedule** | share of finished work done by its due date, and each milestone against the latest [baseline](#baselines) | any milestone is behind, or under 85% on time | a milestone is more than 7 days behind, or under 60% on time |
+| **Scope** | [change requests](#change-requests) raised: approved, declined, waiting, and how many days the approved ones moved dates | dates moved at all, or 3 or more requests | dates moved more than 10 days, or more than 5 requests |
+| **Risks** | open [RAID items](#the-raid-register), the high ones (score 12 or more), their age, overdue reviews, unowned ones | a high item, an overdue review or an unowned item | a score of 20 or more, or 3 or more high items |
+| **Knowledge** | how many finished tasks got a how-to | under 30% | – |
+
+An area without data yet (no due dates, no baseline, nothing finished) is ⚪ grey, not green. Each area lists its numbers and the reasons it isn't green. The report ends with the **decisions needed**: change requests and plan drafts waiting for approval, milestones that slipped, high risks nobody owns.
+
+Like everything else, it's about the work, never about people: no names, no counts per person ([ADR-0004](adr/0004-people-data-boundaries.md)).
+
+To see it any time: `agent-pm health` (or `agent-pm health --demo`).
 
 ## Which trackers can create
 

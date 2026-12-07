@@ -187,6 +187,12 @@ async def propose_change(
         meta,
         kind=RecordType.CHANGE_REQUEST,
         preamble=render_request(request, task, impact, lang, requester=requester, channel=channel),
-        fields={"affects": task.ref.id, "impact": summary(impact, task, lang)},
+        fields={
+            "affects": task.ref.id,
+            "impact": summary(impact, task, lang),
+            "raised": today or date.today(),
+            "effort_hours": impact.effort_hours,
+            "slip_days": impact.slip_days,
+        },
     )
     return wbs, impact, outcome

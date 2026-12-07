@@ -27,7 +27,7 @@ cadence:
   morning_triage: "08:30"               # werktags; persönliche Briefings (außer brief.when ist gesetzt)
   end_of_day: "17:30"                   # Teamleitungen, nur wenn etwas ansteht
   weekly_digest: "Fri 15:00"            # Teamleitungen
-  monthly_health_check: last_friday     # kommt mit #54
+  monthly_health_check: last_friday     # Ampelbericht pro Teamleitung
 ```
 
 | Angabe | Bedeutung |

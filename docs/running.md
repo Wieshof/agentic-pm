@@ -27,7 +27,7 @@ cadence:
   morning_triage: "08:30"               # weekdays; personal briefs (unless brief.when is set)
   end_of_day: "17:30"                   # leads, only if something needs them
   weekly_digest: "Fri 15:00"            # leads
-  monthly_health_check: last_friday     # arrives with #54
+  monthly_health_check: last_friday     # RAG report per lead
 ```
 
 | Spec | Meaning |

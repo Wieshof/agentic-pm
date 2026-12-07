@@ -84,7 +84,7 @@ class Cadence(BaseModel):
         default=None, description="Week roll-up for leads (steering)"
     )
     monthly_health_check: CadenceSpec | None = Field(
-        default=None, description="Monthly check against baseline (arrives with issue #54)"
+        default=None, description="Monthly health check for leads: schedule, scope, risks, how-tos"
     )
     inbox_poll_minutes: int = Field(default=2, ge=1, le=60)
     chat_poll_seconds: int = Field(default=15, ge=2, le=600)

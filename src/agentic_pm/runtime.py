@@ -25,7 +25,7 @@ from datetime import date, datetime
 from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
 
-from agentic_pm import baselines, raid
+from agentic_pm import baselines, health, raid
 from agentic_pm.actions import Guard
 from agentic_pm.adapters.base import AuditMeta, Channel, ReadOnlyAdapterError, TrackerAdapter
 from agentic_pm.approvals import Signer
@@ -280,7 +280,7 @@ class Runtime:
         self.say(f"end_of_day: sent {sent}")
         return sent
 
-    async def _baselines(self) -> dict[str | None, baselines.Baseline]:
+    async def agreed_baselines(self) -> dict[str | None, baselines.Baseline]:
         """The latest merged baseline per source (or of the one tracker)."""
         out: dict[str | None, baselines.Baseline] = {}
         keys: list[str | None] = list(self.cfg.sources) if self.cfg.multi else [None]
@@ -299,7 +299,7 @@ class Runtime:
         today = self.today()
         graph = raid.work_only(await DependencyGraph.build(self.adapter, self.cfg.scope), self.cfg)
         register = await raid.register(self.adapter, self.cfg)
-        agreed = await self._baselines()
+        agreed = await self.agreed_baselines()
         sent = 0
         for lead in self.cfg.all_leads():
             subject, text = await weekly_digest(
@@ -312,8 +312,29 @@ class Runtime:
         return sent
 
     async def monthly_health_check(self) -> int:
-        self.say("monthly_health_check: planned (issue #54), nothing sent yet")
-        return 0
+        today = self.today()
+        graph = raid.work_only(await DependencyGraph.build(self.adapter, self.cfg.scope), self.cfg)
+        register = await raid.register(self.adapter, self.cfg)
+        agreed = await self.agreed_baselines()
+        sent = 0
+        for lead in self.cfg.all_leads():
+            lang = self.cfg.language_of(lead)
+            inputs = await health.gather(
+                self.cfg,
+                self.adapter,
+                graph,
+                today,
+                lead,
+                raid_items=register,
+                baselines=agreed,
+                signing_key=self.guard.signer.key if self.guard.signer else None,
+            )
+            report = health.evaluate(inputs, today, lang)
+            subject, text = health.render(report, lang, self.cfg.display_name(lead))
+            if await self.notifier.notify(lead, subject, text):
+                sent += 1
+        self.say(f"monthly_health_check: sent {sent}")
+        return sent
 
     async def inbox(self) -> list[str]:
         from agentic_pm.inbox import ImapInbox, poll_once

@@ -2,7 +2,7 @@
 
 🇬🇧 [English](../plan-phase-4.md) · 🇩🇪 Deutsch
 
-- **Status:** in Arbeit: 4.0a, Grundlage 4.0, PSP-Generator 4.1, RAID-Register 4.2, Änderungssteuerung 4.3 und Basispläne 4.4 gebaut
+- **Status:** in Arbeit: 4.0a, Grundlage 4.0, PSP-Generator 4.1, RAID-Register 4.2, Änderungssteuerung 4.3, Basispläne 4.4 und Gesundheitscheck 4.5 gebaut
 - **Datum:** 17.11.2026
 - **Issues:** #48 #49 #50 #51 #52 #54 #55, #69 (mehrere Tracker, aus #59 ausgegliedert, erledigt) und #70 (#53 zurückgestellt)
 
@@ -98,7 +98,7 @@ Eine Auftraggeberin oder ein Auftraggeber beschreibt ein Ziel per E-Mail, Chat o
 
 ### 4.3 Änderungssteuerung (#50)
 
-> **Stand:** gebaut ([Anleitung](records.md#änderungsanträge)). Das Änderungsvolumen als Kennzahl kommt mit dem Gesundheitscheck (4.5).
+> **Stand:** gebaut ([Anleitung](records.md#änderungsanträge)). Das Änderungsvolumen zeigt der [Gesundheitscheck](records.md#der-monatliche-gesundheitscheck).
 
 - Heute informiert eine `scope_change`-Nachricht nur die Teamleitung. Künftig wird daraus ein Eintrag `type:change-request` in den Worten der anfragenden Person, mit:
   - **Auswirkung auf den Zeitplan** (Was-wäre-wenn über die Abhängigkeiten)
@@ -115,6 +115,8 @@ Eine Auftraggeberin oder ein Auftraggeber beschreibt ein Ziel per E-Mail, Chat o
 - Der Wochenrückblick zeigt die Abweichung vom Basisplan pro Meilenstein.
 
 ### 4.5 Monatlicher Gesundheitscheck (#54)
+
+> **Stand:** gebaut ([Anleitung](records.md#der-monatliche-gesundheitscheck)). Fehlertrend und Risikolösung kommen mit 4.7.
 
 - Füllt den heutigen Platzhalter `monthly_health_check` mit:
   - Termintreue und Abweichung vom Basisplan
