@@ -4,7 +4,7 @@
 
 From Phase 4 on, the agent keeps a project's records: risks, decisions, change requests, plan drafts and milestones. It keeps them **in your tracker**, as ordinary items your team can read and edit without the agent ([ADR-0003](adr/0003-pm-records-without-a-database.md)). There is no agent database.
 
-> **Status:** the foundation (step 4.0) is built, with plan drafts approved by one link, and so are the first features on top of it: a [plan drafted from a goal](#a-plan-from-a-goal) (4.1) and [change requests](#change-requests) (4.3). GitHub and spreadsheets (`.xlsx` / `.csv`) can create items, links and milestones. The RAID register comes next ([Phase 4 plan](plan-phase-4.md)).
+> **Status:** the foundation (step 4.0) is built, with plan drafts approved by one link, and so are the first features on top of it: a [plan drafted from a goal](#a-plan-from-a-goal) (4.1), the [RAID register](#the-raid-register) (4.2) and [change requests](#change-requests) (4.3). GitHub and spreadsheets (`.xlsx` / `.csv`) can create items, links and milestones. Baselines come next ([Phase 4 plan](plan-phase-4.md)).
 
 ## How a record looks
 
@@ -96,6 +96,43 @@ If the model can't produce a plan that passes the check, or there is no model, y
 With several trackers, the plan goes into the source of the message you replied to, or into your only source. If that's unclear, the agent asks.
 
 To compare local models on this, run `agent-pm eval --suite wbs --model <model>`.
+
+## The RAID register
+
+Risks, assumptions, issues and dependencies are ordinary items with a `type:risk`, `type:assumption`, `type:issue` or `type:dependency` label. Add one yourself whenever you like. The details go into the item's `agent-pm` block:
+
+````markdown
+```agent-pm
+probability: 3        # 1 (unlikely) to 5 (almost certain)
+impact: 4             # 1 (minor) to 5 (severe)
+mitigation: Ask a second supplier for a quote
+review: 2026-12-14    # when someone should look at it again
+```
+````
+
+- **Owner:** whoever the item is assigned to.
+- **Score:** probability times impact, so 1 to 25. An issue is already happening, so its probability counts as 5.
+
+### What the agent adds on its own
+
+The agent proposes risks from what it already sees in the tracker:
+
+- **Slips:** a task that will miss its date because something it waits for won't be done in time.
+- **Dates on the other side:** a task that waits for another source (a vendor, another team, see [seams](sources.md)) whose forecast is later than the task's date.
+
+Each proposal is a `type:risk` item with a first guess at probability and impact, a review date a week out and a question to get the mitigation started. Nobody has to approve it: it's low-risk and audited, and if you disagree, close it. A closed proposal is never raised again. At most five come in one day.
+
+It doesn't propose risks from contradictions between a message and the tracker: those are already settled by [asking the person who knows](guardrails.md).
+
+### Where you see it
+
+- **End-of-day note (leads):** what's new in the register today, risks whose score went up, items nobody owns, and items overdue for review.
+- **Morning brief (owners):** your items that are due for a look today.
+- **Weekly digest (leads):** the score of each open item over the past weeks, like `4 → 8 → 12 ↑`.
+
+There's no agent database for this. "New" and "went up" come from two lines the agent keeps in the same block: `raised` (the day it first saw the item) and `trend` (one score per week, written by the weekly digest). This needs a tracker where the agent can update the item text, which today means GitHub. On other trackers you still see the register, unowned items and reviews, without "new" and trends.
+
+Risks, plan drafts and other records are never counted as work: they don't show up as overdue tasks or in anyone's capacity.
 
 ## Change requests
 

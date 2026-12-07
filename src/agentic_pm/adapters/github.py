@@ -35,6 +35,7 @@ from agentic_pm.adapters._text import (
 )
 from agentic_pm.adapters.base import (
     AuditMeta,
+    BlockFields,
     Comment,
     Edge,
     EdgeKind,
@@ -290,6 +291,23 @@ class GitHubAdapter:
     async def add_comment(self, ref: TaskRef, markdown: str, meta: AuditMeta) -> None:
         body = f"{markdown}\n\n{render_audit_footer(meta, signing_key=self.signing_key)}"
         await self._send("POST", f"{self._issue_path(ref)}/comments", {"body": body})
+
+    async def update_block(self, ref: TaskRef, fields: BlockFields, meta: AuditMeta) -> Task:
+        """Rewrite only the agent-pm block of the issue body (one PATCH, no comment:
+        it's the agent's own bookkeeping, visible in the issue's edit history)."""
+        from agentic_pm.records import write_block
+
+        if not self.capabilities.writes:
+            raise ReadOnlyAdapterError(
+                "writes are disabled for this project (set project.allow_writes: true)"
+            )
+        base = self._issue_path(ref)
+        issue = (await self._get(base)).json()
+        body = write_block(issue.get("body") or "", fields)
+        if body != (issue.get("body") or ""):
+            await self._send("PATCH", base, {"body": body})
+            issue["body"] = body
+        return self._to_task(ref.project, issue, [])
 
     async def update_fields(self, ref: TaskRef, patch: TaskPatch, meta: AuditMeta) -> Task:
         """Apply a patch in one PATCH request, then leave an audited comment.

@@ -1,5 +1,6 @@
 from agentic_pm.adapters.base import (
     AuditMeta,
+    BlockWriter,
     Channel,
     CreateNotSupportedError,
     Edge,
@@ -22,6 +23,7 @@ from agentic_pm.adapters.memory import InMemoryTracker
 
 __all__ = [
     "AuditMeta",
+    "BlockWriter",
     "Channel",
     "CreateNotSupportedError",
     "Edge",

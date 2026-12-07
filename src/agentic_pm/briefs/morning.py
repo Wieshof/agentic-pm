@@ -32,6 +32,8 @@ from agentic_pm.engine.followup import plan as plan_followups
 from agentic_pm.engine.seams import Seam
 from agentic_pm.engine.seams import resolve as resolve_seams
 from agentic_pm.engine.triangulation import Conflict, comment_conflicts
+from agentic_pm.raid import RaidItem
+from agentic_pm.raid import line as raid_line
 
 
 class Blocked(BaseModel):
@@ -67,6 +69,7 @@ class BriefData(BaseModel):
     conflicts: list[Conflict] = []  # my tasks whose latest comment claims another status
     followups: list[FollowUp] = []  # my open questions with today's follow-up plan
     stalled: list[FollowUp] = []  # leads: urgent questions long unanswered (task-centric)
+    raid_review: list[RaidItem] = []  # RAID items I own that are due for a look
     names: dict[str, str] = {}
 
     @property
@@ -79,6 +82,7 @@ class BriefData(BaseModel):
             + len(self.same_day)
             + len(self.seams_delivering)
             + sum(1 for s in self.seams_waiting if s.at_risk)
+            + len(self.raid_review)
             + (1 if self.coverage else 0)
         )
 
@@ -101,6 +105,7 @@ class BriefData(BaseModel):
             or self.gaps
             or self.conflicts
             or self.stalled
+            or self.raid_review
         )
 
 
@@ -110,6 +115,7 @@ async def collect(
     adapter: TrackerAdapter,
     today: date,
     graph: DependencyGraph | None = None,
+    raid_items: list[RaidItem] | None = None,
 ) -> BriefData:
     person = cfg.people[handle]
     if graph is None:
@@ -195,6 +201,9 @@ async def collect(
             )
         ],
         names=names,
+        raid_review=[
+            i for i in raid_items or [] if i.open and i.review_due(today) and assigned(i.task)
+        ],
         gaps=[f.gap for f in mine_fu if f.due_today],
         followups=mine_fu,
         stalled=[f for f in followups if f.stalled and str(f.gap.task.ref) in in_view]
@@ -353,6 +362,13 @@ def _sections(d: BriefData) -> list[tuple[str, list[str]]]:
         sections.append(render_gaps(d.gaps, lang, d.gap_limit))
     if d.stalled:
         sections.append(render_stalled(d.stalled, lang))
+    if d.raid_review:
+        sections.append(
+            (
+                i18n.texts("raid", lang)["brief_review"],
+                [raid_line(i, lang, d.names) for i in d.raid_review],
+            )
+        )
     if d.readiness is not None:
         sections.append(render_readiness(d.readiness, lang))
     if d.coverage is not None:  # never present a partial picture as "all clear"

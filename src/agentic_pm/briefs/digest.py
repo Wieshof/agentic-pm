@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from agentic_pm import i18n
+from agentic_pm import i18n, raid
 from agentic_pm.adapters.base import CLOSED_STATUSES, Task, TaskStatus, TrackerAdapter
 from agentic_pm.briefs.gap_text import render_readiness
 from agentic_pm.briefs.morning import display_names, lead_view, person_key, plural, texts
@@ -16,6 +16,7 @@ from agentic_pm.config.team import TeamConfig
 from agentic_pm.engine.capacity import find_collisions
 from agentic_pm.engine.completeness import check_completeness
 from agentic_pm.engine.dependencies import DependencyGraph
+from agentic_pm.raid import RaidItem
 
 
 def _t(lang: str) -> i18n.Texts:
@@ -47,7 +48,12 @@ async def _closed_since(adapter: TrackerAdapter, project: str, since: date) -> l
 
 
 async def end_of_day(
-    cfg: TeamConfig, adapter: TrackerAdapter, graph: DependencyGraph, today: date, lead: str
+    cfg: TeamConfig,
+    adapter: TrackerAdapter,
+    graph: DependencyGraph,
+    today: date,
+    lead: str,
+    raid_items: list[RaidItem] | None = None,
 ) -> tuple[str, str] | None:
     """(subject, text) for one lead, or None if nothing needs attention (no noise)."""
     lang = cfg.language_of(lead)
@@ -57,10 +63,11 @@ async def end_of_day(
     unowned = [x for x in graph.tasks.values() if x.due and x.due < today and not x.assignees]
     urgent = [r for r in graph.risks(today) if r.reason == "blocker_overdue"]
     collisions = find_collisions(graph, today, horizon_days=3, who=person_key(cfg))
-    attention = len(unowned) + len(urgent) + len(collisions)
+    names = display_names(cfg)
+    raid_sections = raid.lead_sections(raid.led_by(cfg, lead, raid_items or []), today, lang, names)
+    attention = len(unowned) + len(urgent) + len(collisions) + sum(len(i) for _, i in raid_sections)
     if attention == 0:
         return None
-    names = display_names(cfg)
     lines = [t["eod_hello"].format(name=cfg.display_name(lead)), ""]
     lines += _block(t["eod_unowned"], [_label(x) for x in unowned])
     lines += _block(
@@ -85,13 +92,20 @@ async def end_of_day(
             for c in collisions
         ],
     )
+    for heading, items in raid_sections:
+        lines += _block(heading, items)
     lines += _block(t["eod_closed"], [_label(x) for x in closed])
     lines.append(t["eod_bye"])
     return t["eod_subject"].format(n=attention), "\n".join(lines)
 
 
 async def weekly_digest(
-    cfg: TeamConfig, adapter: TrackerAdapter, graph: DependencyGraph, today: date, lead: str
+    cfg: TeamConfig,
+    adapter: TrackerAdapter,
+    graph: DependencyGraph,
+    today: date,
+    lead: str,
+    raid_items: list[RaidItem] | None = None,
 ) -> tuple[str, str]:
     lang = cfg.language_of(lead)
     t = _t(lang)
@@ -135,6 +149,10 @@ async def weekly_digest(
         ],
     )
     lines += _block(t["wk_cycles"], [" → ".join(r.label for r in c) for c in cycles])
+    scored = [i for i in raid.led_by(cfg, lead, raid_items or []) if i.open and i.score is not None]
+    lines += _block(
+        i18n.texts("raid", lang)["wk_trend"], [raid.trend_line(i, lang) for i in scored[:10]]
+    )
     lines += _block(
         t["wk_next"], [f"{_label(x)} ({x.due.isoformat() if x.due else ''})" for x in upcoming]
     )

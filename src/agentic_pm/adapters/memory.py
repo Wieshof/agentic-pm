@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from agentic_pm.adapters.base import (
     CLOSED_STATUSES,
     AuditMeta,
+    BlockFields,
     Comment,
     Edge,
     EdgeKind,
@@ -93,6 +94,16 @@ class InMemoryTracker:
         comment = Comment(author="agent-pm", body=body, created_at=datetime.now(UTC))
         self._tasks[str(ref)] = task.model_copy(update={"comments": [*task.comments, comment]})
         await self._emit(TrackerEventKind.COMMENTED, ref, ["comments"])
+
+    async def update_block(self, ref: TaskRef, fields: BlockFields, meta: AuditMeta) -> Task:
+        from agentic_pm.records import write_block
+
+        self._check_writes()
+        task = self._require(ref)
+        new = task.model_copy(update={"description": write_block(task.description, fields)})
+        self._tasks[str(ref)] = new
+        await self._emit(TrackerEventKind.UPDATED, ref, ["description"])
+        return new.model_copy(deep=True)
 
     async def update_fields(self, ref: TaskRef, patch: TaskPatch, meta: AuditMeta) -> Task:
         self._check_writes()

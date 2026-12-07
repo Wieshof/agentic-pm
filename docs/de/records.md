@@ -4,7 +4,7 @@
 
 Ab Phase 4 führt der Agent die Einträge eines Projekts: Risiken, Entscheidungen, Änderungsanträge, Planentwürfe und Meilensteine. Er führt sie **in Deinem Tracker**, als ganz normale Einträge, die Dein Team auch ohne den Agenten lesen und bearbeiten kann ([ADR-0003](../adr/0003-pm-records-without-a-database.de.md)). Eine Datenbank des Agenten gibt es nicht.
 
-> **Stand:** Die Grundlage (Schritt 4.0) ist gebaut, auch Planentwürfe mit einem einzigen Freigabelink, und ebenso die ersten Funktionen darauf: ein [Plan aus einem Ziel](#ein-plan-aus-einem-ziel) (4.1) und [Änderungsanträge](#änderungsanträge) (4.3). Bei GitHub und Tabellen (`.xlsx` / `.csv`) kann er Einträge, Verknüpfungen und Meilensteine anlegen. Als Nächstes kommt das RAID-Register ([Plan für Phase 4](plan-phase-4.md)).
+> **Stand:** Die Grundlage (Schritt 4.0) ist gebaut, auch Planentwürfe mit einem einzigen Freigabelink, und ebenso die ersten Funktionen darauf: ein [Plan aus einem Ziel](#ein-plan-aus-einem-ziel) (4.1), das [RAID-Register](#das-raid-register) (4.2) und [Änderungsanträge](#änderungsanträge) (4.3). Bei GitHub und Tabellen (`.xlsx` / `.csv`) kann er Einträge, Verknüpfungen und Meilensteine anlegen. Als Nächstes kommen Basispläne ([Plan für Phase 4](plan-phase-4.md)).
 
 ## Wie ein Eintrag aussieht
 
@@ -96,6 +96,43 @@ Schafft das Modell keinen Plan, der die Prüfung besteht, oder gibt es kein Mode
 Bei mehreren Trackern landet der Plan in der Quelle der Nachricht, auf die Du geantwortet hast, oder in Deiner einzigen Quelle. Ist das unklar, fragt der Agent nach.
 
 Um lokale Modelle dafür zu vergleichen: `agent-pm eval --suite wbs --model <Modell>`.
+
+## Das RAID-Register
+
+Risiken, Annahmen, Probleme und Abhängigkeiten sind ganz normale Einträge mit dem Label `type:risk`, `type:assumption`, `type:issue` oder `type:dependency`. Leg jederzeit selbst welche an. Die Details stehen im `agent-pm`-Block des Eintrags:
+
+````markdown
+```agent-pm
+probability: 3        # 1 (unwahrscheinlich) bis 5 (fast sicher)
+impact: 4             # 1 (gering) bis 5 (schwer)
+mitigation: Zweites Angebot beim Lieferanten einholen
+review: 2026-12-14    # wann jemand wieder draufschauen sollte
+```
+````
+
+- **Zuständig:** wem der Eintrag zugewiesen ist.
+- **Wert:** Wahrscheinlichkeit mal Auswirkung, also 1 bis 25. Ein Problem passiert schon, deshalb zählt seine Wahrscheinlichkeit als 5.
+
+### Was der Agent selbst ergänzt
+
+Der Agent schlägt Risiken aus dem vor, was er ohnehin im Tracker sieht:
+
+- **Verzug:** eine Aufgabe, die ihren Termin verpasst, weil etwas, worauf sie wartet, nicht rechtzeitig fertig wird.
+- **Termine auf der anderen Seite:** eine Aufgabe, die auf eine andere Quelle wartet (einen Lieferanten, ein anderes Team, siehe [Nahtstellen](sources.md)), deren Prognose nach dem eigenen Termin liegt.
+
+Jeder Vorschlag ist ein Eintrag `type:risk` mit einer ersten Schätzung für Wahrscheinlichkeit und Auswirkung, einem Prüftermin in einer Woche und einer Frage, die die Gegenmaßnahme anstößt. Freigeben muss das niemand: Es ist risikoarm und protokolliert, und wenn Du anderer Meinung bist, schließ den Eintrag. Ein geschlossener Vorschlag kommt nie wieder. Höchstens fünf kommen an einem Tag.
+
+Aus Widersprüchen zwischen einer Nachricht und dem Tracker schlägt er keine Risiken vor: Die klärt er schon, indem er [die Person fragt, die es weiß](guardrails.md).
+
+### Wo Du es siehst
+
+- **Notiz zum Tagesende (Teamleitungen):** was heute neu im Register ist, Risiken, deren Wert gestiegen ist, Einträge ohne Zuständige und Einträge, deren Prüfung überfällig ist.
+- **Morgen-Brief (Zuständige):** Deine Einträge, die heute wieder angesehen werden sollten.
+- **Wochen-Digest (Teamleitungen):** der Wert jedes offenen Eintrags über die letzten Wochen, etwa `4 → 8 → 12 ↑`.
+
+Eine Datenbank des Agenten gibt es dafür nicht. „Neu“ und „gestiegen“ kommen aus zwei Zeilen, die der Agent im selben Block pflegt: `raised` (der Tag, an dem er den Eintrag zuerst gesehen hat) und `trend` (ein Wert pro Woche, geschrieben vom Wochen-Digest). Dafür braucht es einen Tracker, in dem der Agent den Text eines Eintrags ändern kann, heute also GitHub. In anderen Trackern siehst Du das Register, Einträge ohne Zuständige und Prüftermine trotzdem, nur ohne „neu“ und Verlauf.
+
+Risiken, Planentwürfe und andere Einträge zählen nie als Arbeit: Sie tauchen weder als überfällige Aufgaben noch in der Auslastung von jemandem auf.
 
 ## Änderungsanträge
 

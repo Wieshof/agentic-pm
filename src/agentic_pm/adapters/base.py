@@ -7,7 +7,7 @@ this interface, never to a tracker SDK directly. See docs/architecture.md.
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from datetime import date, datetime
 from enum import StrEnum
 from typing import Protocol, runtime_checkable
@@ -242,6 +242,18 @@ class RecordWriter(Protocol):
     async def add_dependency(self, blocker: TaskRef, blocked: TaskRef, meta: AuditMeta) -> None:
         """`blocker` must finish before `blocked` can start."""
         ...
+
+
+BlockValue = str | int | float | bool | date | None | list[str]
+BlockFields = Mapping[str, BlockValue]
+
+
+@runtime_checkable
+class BlockWriter(Protocol):
+    """Optional: adapters that can update the editable agent-pm block of an item's text
+    (ADR-0003), leaving everything around it as it is. A value of None removes a key."""
+
+    async def update_block(self, ref: TaskRef, fields: BlockFields, meta: AuditMeta) -> Task: ...
 
 
 @runtime_checkable

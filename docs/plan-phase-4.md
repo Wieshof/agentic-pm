@@ -2,7 +2,7 @@
 
 🇬🇧 English · 🇩🇪 [Deutsch](de/plan-phase-4.md)
 
-- **Status:** in progress: 4.0a, 4.0 foundation, 4.1 WBS generator and 4.3 change control built
+- **Status:** in progress: 4.0a, 4.0 foundation, 4.1 WBS generator, 4.2 RAID register and 4.3 change control built
 - **Date:** 2026-11-17
 - **Issues:** #48 #49 #50 #51 #52 #54 #55, #69 (several trackers, split from #59, done) and #70 (#53 deferred)
 
@@ -89,6 +89,8 @@ A sponsor describes a goal by email, chat or voice note, or with `agent-pm plan 
 - **Done when:** a goal written in German produces a reviewable English plan for an English-language project. Approve creates it; editing the draft first creates the edited version; reject leaves nothing behind.
 
 ### 4.2 RAID register (#49)
+
+> **Status:** built ([guide](records.md#the-raid-register)). Risks are proposed from slips and from dates on other sources; contradictions stay with triangulation (#15), which already asks the person who knows.
 
 - Risks, assumptions, issues and dependencies as records, with probability × impact, owner, mitigation and review date.
 - **The agent proposes risks** from what it already sees: slips, contradictions, blocked work and vendor dates. It proposes them as low-risk, audited items that people can close if they disagree.

@@ -28,6 +28,7 @@ import yaml
 
 from agentic_pm.adapters.base import (
     AuditMeta,
+    BlockFields,
     CreateNotSupportedError,
     MilestoneWriter,
     NewTask,
@@ -46,7 +47,7 @@ BLOCK = re.compile(r"```agent-pm[ \t]*\r?\n(.*?)```", re.S)
 _KEY = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
 
 Scalar = str | int | float | bool | date | None
-Fields = Mapping[str, Scalar | list[str]]
+Fields = BlockFields
 
 
 # --------------------------------------------------------------------- labels

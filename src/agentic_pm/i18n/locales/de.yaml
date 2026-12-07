@@ -317,6 +317,22 @@ texts:
     created: '✅ Freigegeben von {name}. Angelegt:'
     declined: 🙅 {name} hat sich gegen diesen Plan entschieden. Es wurde nichts angelegt.
     unreadable: '⚠️ Den Plan in diesem Entwurf konnte ich nicht lesen ({problem}), deshalb wurde nichts angelegt. Bitte korrigier den agent-pm-plan-Block; ich frage neu, sobald er lesbar ist.'
+  raid:
+    score: 'Wert {score}'
+    no_owner: niemand zuständig
+    review: 'prüfen am {date}'
+    eod_new: 🆕 Neu im RAID-Register
+    eod_escalating: 📈 Risiken, die schlimmer werden
+    eod_unowned: 🙋 Risiken und Probleme ohne Zuständige
+    eod_review: 🔎 Überfällig zur Prüfung
+    wk_trend: 📈 Risikowerte diese Woche
+    brief_review: 🔎 Deine Risiken zum erneuten Ansehen
+    slip_title: '{task} könnte sich um {days} verschieben'
+    slip_body: '{task} wartet auf {blocker}, das nicht rechtzeitig fertig wird: jetzt erwartet am {finish} statt am {due} ({days} zu spät).'
+    seam_title: '{task} hängt an {target}, das vielleicht nicht rechtzeitig fertig ist'
+    seam_body: '{task} ist am {due} fällig und wartet auf {target}. Deren Prognose: {forecast}.'
+    no_forecast: noch keine (manche Einträge haben kein Datum)
+    mitigation_hint: 'Wer entscheidet, ob der Termin wandert, Umfang wegfällt oder Hilfe dazukommt?'
   change:
     title: Änderungsantrag
     requested: 'Gewünscht von {name} per {channel}, zu {task}.'

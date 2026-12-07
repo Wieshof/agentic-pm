@@ -19,6 +19,7 @@ from agentic_pm import i18n, records
 from agentic_pm.adapters.base import (
     CLOSED_STATUSES,
     AuditMeta,
+    BlockWriter,
     CreateNotSupportedError,
     NewTask,
     ReadOnlyAdapterError,
@@ -156,6 +157,17 @@ class Guard:
         return await records.ensure_milestone(
             self.adapter, project, title, meta, due=due, description=description, cfg=self.cfg
         )
+
+    async def update_block(self, ref: TaskRef, fields: records.Fields, meta: AuditMeta) -> Task:
+        """Low-risk: update the agent-pm block of a record (RAID scores, dates). Only
+        records: a work item's text is its owner's, not the agent's bookkeeping."""
+        self._require_writes()
+        if not isinstance(self.adapter, BlockWriter):
+            raise CreateNotSupportedError("this tracker can't update item text yet")
+        task = await self.adapter.get_task(ref)
+        if records.record_type(task, self.cfg) is None:
+            raise ValueError(f"{ref.label} is not a record")
+        return await self.adapter.update_block(ref, fields, meta)
 
     async def link(self, blocker: TaskRef, blocked: TaskRef, meta: AuditMeta) -> None:
         """Low-risk: `blocker` must finish before `blocked` can start. Audited."""

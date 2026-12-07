@@ -25,6 +25,7 @@ from datetime import date, datetime
 from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
 
+from agentic_pm import raid
 from agentic_pm.actions import Guard
 from agentic_pm.adapters.base import AuditMeta, Channel, ReadOnlyAdapterError, TrackerAdapter
 from agentic_pm.approvals import Signer
@@ -87,16 +88,17 @@ class Runtime:
         from agentic_pm.briefs.summary import generate_summary, summary_facts
 
         today = self.today()
-        graph = await DependencyGraph.build(self.adapter, self.cfg.scope)
+        graph = raid.work_only(await DependencyGraph.build(self.adapter, self.cfg.scope), self.cfg)
+        register = await raid.register(self.adapter, self.cfg)
         sent = 0
         for handle in handles or self.brief_handles():
             person = self.cfg.people[handle]
             if person.brief and person.brief.format is BriefFormat.CHAT:
-                sent += await self._chat_brief(handle, today, graph)
+                sent += await self._chat_brief(handle, today, graph, register)
                 continue
             if not person.channels.email:
                 continue
-            data = await collect(self.cfg, handle, self.adapter, today, graph)
+            data = await collect(self.cfg, handle, self.adapter, today, graph, register)
             summary = None
             if self.provider is not None:
                 raw, problems = await generate_summary(
@@ -116,7 +118,13 @@ class Runtime:
         self.say(f"briefs: sent {sent}")
         return sent
 
-    async def _chat_brief(self, handle: str, today: date, graph: DependencyGraph) -> int:
+    async def _chat_brief(
+        self,
+        handle: str,
+        today: date,
+        graph: DependencyGraph,
+        register: list[raid.RaidItem] | None = None,
+    ) -> int:
         """Short brief in chat; urgent questions one by one, the rest bundled in.
 
         A question carries a tag (agentic_pm.chat.tags) so the person can just
@@ -130,7 +138,7 @@ class Runtime:
         ch = next((c for c in self.cfg.reach_order(handle) if c in ("matrix", "signal")), None)
         if ch is None:
             return 0
-        data = await collect(self.cfg, handle, self.adapter, today, graph)
+        data = await collect(self.cfg, handle, self.adapter, today, graph, register)
         lang = data.language
         if data.is_quiet:
             return 0
@@ -246,12 +254,27 @@ class Runtime:
                 out.append(h)
         return out
 
+    async def _raid(self, graph: DependencyGraph, today: date) -> list[raid.RaidItem]:
+        """The register, after proposing what the agent sees and stamping new items."""
+        from agentic_pm.engine.seams import resolve as resolve_seams
+
+        items = await raid.register(self.adapter, self.cfg, include_closed=True)
+        if self.adapter.capabilities.writes:
+            seams = await resolve_seams(self.cfg, self.adapter, graph, today)
+            created = await raid.propose_risks(self.guard, graph, seams, items, today)
+            items += [i for t in created if (i := raid.parse(t, self.cfg)) is not None]
+            if created:
+                self.say(f"raid: proposed {len(created)} risk(s)")
+            items = await raid.stamp_raised(self.guard, items, today)
+        return [i for i in items if i.open]
+
     async def end_of_day(self) -> int:
         today = self.today()
-        graph = await DependencyGraph.build(self.adapter, self.cfg.scope)
+        graph = raid.work_only(await DependencyGraph.build(self.adapter, self.cfg.scope), self.cfg)
+        register = await self._raid(graph, today)
         sent = 0
         for lead in self.cfg.all_leads():
-            note = await end_of_day(self.cfg, self.adapter, graph, today, lead)
+            note = await end_of_day(self.cfg, self.adapter, graph, today, lead, register)
             if note and await self.notifier.notify(lead, note[0], note[1]):
                 sent += 1
         self.say(f"end_of_day: sent {sent}")
@@ -259,12 +282,16 @@ class Runtime:
 
     async def weekly_digest(self) -> int:
         today = self.today()
-        graph = await DependencyGraph.build(self.adapter, self.cfg.scope)
+        graph = raid.work_only(await DependencyGraph.build(self.adapter, self.cfg.scope), self.cfg)
+        register = await raid.register(self.adapter, self.cfg)
         sent = 0
         for lead in self.cfg.all_leads():
-            subject, text = await weekly_digest(self.cfg, self.adapter, graph, today, lead)
+            subject, text = await weekly_digest(
+                self.cfg, self.adapter, graph, today, lead, register
+            )
             if await self.notifier.notify(lead, subject, text):
                 sent += 1
+        await raid.record_trend(self.guard, register, today)
         self.say(f"weekly_digest: sent {sent}")
         return sent
 

@@ -27,6 +27,8 @@ from typing import TYPE_CHECKING
 
 from agentic_pm.adapters.base import (
     AuditMeta,
+    BlockFields,
+    BlockWriter,
     CreateNotSupportedError,
     Edge,
     EventHandler,
@@ -255,6 +257,15 @@ class MultiTracker:
             ref, " ".join([*patch.add_labels, *patch.remove_labels, meta.reason]), meta
         )
         return self._task(await self.adapters[key].update_fields(ref.bare(), patch, meta), key)
+
+    async def update_block(self, ref: TaskRef, fields: BlockFields, meta: AuditMeta) -> Task:
+        await self._load_titles(ref)
+        text = " ".join(f"{k} {v}" for k, v in fields.items())
+        key = self.guard(ref, f"{text}\n{meta.reason}", meta)
+        adapter = self.adapters[key]
+        if not isinstance(adapter, BlockWriter):
+            raise CreateNotSupportedError(f"agent-pm can't update item text in source '{key}' yet")
+        return self._task(await adapter.update_block(ref.bare(), fields, meta), key)
 
     def _source_for_project(self, project: str) -> str:
         if project in self.adapters:

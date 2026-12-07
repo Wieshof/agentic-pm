@@ -2,7 +2,7 @@
 
 🇬🇧 [English](../plan-phase-4.md) · 🇩🇪 Deutsch
 
-- **Status:** in Arbeit: 4.0a, Grundlage 4.0, PSP-Generator 4.1 und Änderungssteuerung 4.3 gebaut
+- **Status:** in Arbeit: 4.0a, Grundlage 4.0, PSP-Generator 4.1, RAID-Register 4.2 und Änderungssteuerung 4.3 gebaut
 - **Datum:** 17.11.2026
 - **Issues:** #48 #49 #50 #51 #52 #54 #55, #69 (mehrere Tracker, aus #59 ausgegliedert, erledigt) und #70 (#53 zurückgestellt)
 
@@ -89,6 +89,8 @@ Eine Auftraggeberin oder ein Auftraggeber beschreibt ein Ziel per E-Mail, Chat o
 - **Fertig, wenn:** ein auf Deutsch geschriebenes Ziel für ein englischsprachiges Projekt einen prüfbaren englischen Plan ergibt. Freigeben legt ihn an; wird der Entwurf vorher bearbeitet, entsteht die bearbeitete Fassung; Ablehnen hinterlässt nichts.
 
 ### 4.2 RAID-Register (#49)
+
+> **Stand:** gebaut ([Anleitung](records.md#das-raid-register)). Risiken werden aus Verzug und aus Terminen anderer Quellen vorgeschlagen; Widersprüche bleiben bei der Triangulation (#15), die schon die Person fragt, die es weiß.
 
 - Risiken, Annahmen, Probleme und Abhängigkeiten als Einträge, mit Wahrscheinlichkeit × Auswirkung, Zuständigen, Gegenmaßnahme und Prüftermin.
 - **Der Agent schlägt Risiken vor** aus dem, was er ohnehin sieht: Verzögerungen, Widersprüche, blockierte Arbeit und Lieferantentermine. Er legt sie als auditierte Einträge mit geringem Risiko an, die man schließen kann, wenn man anderer Meinung ist.
