@@ -19,5 +19,7 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy src
       - run: uv run pytest -q
+      - name: pytest, a year from now (no test may depend on today's date)
+        run: AGENT_PM_TEST_TODAY=$(date -u -d '+1 year' +%F) uv run pytest -q
       - run: uv run agent-pm validate .agent-pm/team.example.yaml
       - run: uv run agent-pm trackers --check-docs

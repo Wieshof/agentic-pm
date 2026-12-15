@@ -8,7 +8,7 @@ being executed.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
@@ -224,6 +224,7 @@ def demo_tracker() -> TrackerAdapter:
     def ref(i: str) -> TaskRef:
         return TaskRef(tracker="memory", project="demo/app", id=i)
 
+    today = date.today()  # relative dates, so the demo never goes stale
     return InMemoryTracker(
         tasks=[
             Task(
@@ -231,14 +232,14 @@ def demo_tracker() -> TrackerAdapter:
                 title="Auth service",
                 status=TaskStatus.IN_PROGRESS,
                 assignees=["sam"],
-                due=date(2026, 12, 1),
+                due=today + timedelta(days=2),
             ),
             Task(
                 ref=ref("2"),
                 title="Login UI",
                 status=TaskStatus.OPEN,
                 assignees=["kim"],
-                due=date(2026, 12, 8),
+                due=today + timedelta(days=7),
                 client_facing=True,
             ),
         ],
