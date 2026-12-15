@@ -117,7 +117,7 @@ def setup(t: InMemoryTracker | None = None) -> tuple[Router, InMemoryTracker, Re
     n = RecordingNotifier()
     c = cfg()
     guard = Guard(c, t, n, Signer(KEY))
-    return Router(c, guard, n, ScriptedLLM(SCOPE, PLAN)), t, n
+    return Router(c, guard, n, ScriptedLLM(SCOPE, PLAN), today=lambda: MONDAY), t, n
 
 
 def message(text: str = REQUEST) -> InboundMessage:

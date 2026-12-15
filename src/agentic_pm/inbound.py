@@ -32,6 +32,8 @@ is kept anywhere else.
 from __future__ import annotations
 
 import contextlib
+from collections.abc import Callable
+from datetime import date
 
 from agentic_pm import i18n
 from agentic_pm.actions import Guard
@@ -71,12 +73,14 @@ class Router:
         guard: Guard,
         notifier: Notifier,
         provider: LLMProvider | None = None,
+        today: Callable[[], date] = date.today,
     ) -> None:
         self.cfg = cfg
         self.guard = guard
         self.adapter = guard.adapter
         self.notifier = notifier
         self.provider = provider
+        self.today = today
 
     async def _reply(
         self, handle: str, msg: InboundMessage, ref: TaskRef | None, key: str, **kw: str
@@ -216,7 +220,14 @@ class Router:
         )
         try:
             _, impact, out = await propose_change(
-                self.guard, self.provider, msg.text, task, meta, requester=name, channel=channel
+                self.guard,
+                self.provider,
+                msg.text,
+                task,
+                meta,
+                requester=name,
+                channel=channel,
+                today=self.today(),
             )
         except ReadOnlyAdapterError:
             return None
