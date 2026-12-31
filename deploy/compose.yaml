@@ -1,5 +1,6 @@
 # agent-pm on one server: the agent, a local model (Ollama), Signal (signal-cli) and HTTPS (Caddy).
 # Guide: docs/deploy.md. Start with:  cd deploy && docker compose up -d --build
+# Small server without the model: see compose.no-model.yaml.
 #
 # Only Caddy is reachable from the internet (ports 80/443), and it forwards only the
 # approval pages, webhooks and the health check. Ollama is never published. The
@@ -21,8 +22,7 @@ services:
       - ./team.yaml:/app/.agent-pm/team.yaml:ro
       - ./secrets:/run/secrets/agent-pm:ro
     depends_on:
-      - ollama
-      - signal
+      - signal # not ollama: it is only called when needed, and optional (compose.no-model.yaml)
 
   ollama:
     image: ollama/ollama:latest

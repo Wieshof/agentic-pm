@@ -7,6 +7,7 @@ Ein Server macht alles: den Agenten, ein lokales Sprachmodell, Signal und HTTPS 
 | Datei | Was es ist |
 |-------|------------|
 | `compose.yaml` | Die vier Container: `agent`, `ollama` (das Modell), `signal` (signal-cli) und `caddy` (HTTPS) |
+| `compose.no-model.yaml` | Optional: derselbe Stack ohne `ollama`, für einen [kleinen Server](#kleiner-server-ohne-modell) |
 | `Dockerfile` | Das Image des Agenten |
 | `Caddyfile` | HTTPS; leitet nur Freigabe-Seiten, Webhooks und den Health-Check weiter |
 | `.env.example` | Vorlage für die Geheimnisse: Mail, Signal-Nummer, Signier-Schlüssel, Tracker-Token |
@@ -28,6 +29,34 @@ Ein gemieteter VPS oder ein eigener Rechner mit Linux (z. B. Ubuntu 24.04). Eine
 Wofür der Speicher draufgeht: etwa 6 GB für ein 8B-Modell, 0,5 GB für Signal, 0,3 GB für den Agenten, etwa 1 GB fürs System. Mit 8 GB bleibt nichts übrig. Geteilte vCPUs funktionieren, aber die Last anderer Kund:innen macht das Modell zu unvorhersehbaren Zeiten langsamer.
 
 Bietet Dein Anbieter einen „KI-verwalteten Server“ oder einen ähnlichen Fern-Assistenten an, schalte ihn ab: Auf diesem Rechner liegen die Nachrichten Deines Teams und die Schlüssel des Signal-Kontos.
+
+### Kleiner Server ohne Modell
+
+Das Modell braucht den meisten Arbeitsspeicher und bestimmt damit auch den Preis. Ohne Modell reicht ein Server mit **2 vCPU, 4 GB Arbeitsspeicher und 40 GB Platte**, und Du kannst das Modell später ergänzen. Abschalten geht mit einer Zeile in `deploy/.env`:
+
+```bash
+COMPOSE_FILE=compose.yaml:compose.no-model.yaml
+```
+
+Docker Compose lässt `ollama` dann weg und startet den Agenten mit `--no-llm`. Der Teil `llm:` in `team.yaml` wird ignoriert und kann so bleiben.
+
+| | Ohne Modell |
+|---|---|
+| Briefings, Risiko-Warnungen, Fragen nach fehlenden Angaben, „Freitag“ → „ja“ → geändert, Freigaben, Wochenüberblick | Funktionieren genauso |
+| Zusammenfassung am Anfang eines Mail-Briefings | Entfällt |
+| „So habe ich es gelöst“ | Wird wörtlich als Notiz gespeichert, nicht als gegliederte Anleitung |
+| „Könntest Du auch noch …“ | Wird als Notiz gespeichert. Es wird nicht als Zusatzarbeit erkannt, die Leitungen erfahren also nichts davon, und es entsteht kein Änderungsantrag |
+| „Danke!“ per Mail oder Chat | Wird auch als Notiz gespeichert |
+| `/plan <Ziel>` | Liefert ein Gerüst zum Ausfüllen, keinen ausgearbeiteten Plan |
+
+**Das Modell später ergänzen:** Vergrößere den Server auf mindestens 16 GB, setz ein `#` vor die Zeile `COMPOSE_FILE` und dann:
+
+```bash
+docker compose up -d
+docker compose exec ollama ollama pull gemma4
+```
+
+**Das Modell auf einem laufenden Server abschalten:** Führ `docker compose down` aus, *bevor* Du die Zeile änderst, danach `docker compose up -d`. Sonst läuft der alte `ollama`-Container weiter. Deine Daten bleiben erhalten; sie liegen in Volumes.
 
 ## 2. Was Du außer dem Server brauchst
 
@@ -62,7 +91,7 @@ Alles starten:
 
 ```bash
 docker compose up -d --build
-docker compose exec ollama ollama pull gemma4
+docker compose exec ollama ollama pull gemma4     # ohne Modell weglassen
 ```
 
 Caddy holt sich das HTTPS-Zertifikat innerhalb einer Minute selbst. `curl https://pm.example.org/healthz` sollte mit `{"ok":true}` antworten.
@@ -92,6 +121,8 @@ docker compose exec agent agent-pm run --once briefs --dry-run   # alle Briefing
 docker compose exec agent agent-pm eval --model gemma4 --base-url http://ollama:11434/v1
 docker compose exec agent agent-pm eval --suite knowledge --model gemma4 --base-url http://ollama:11434/v1
 ```
+
+Ohne Modell lass die beiden Evals und `--llm` weg und häng an die `run`-Zeile `--no-llm` an.
 
 Die beiden Evals zeigen, ob das Modell die Prüfungen besteht und wie lange es auf dieser CPU braucht. Ist es zu langsam, lad ein kleineres Modell und änder `llm.model`.
 

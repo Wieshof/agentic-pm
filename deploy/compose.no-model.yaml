@@ -1,0 +1,11 @@
+# Small server, no local model: runs the stack without Ollama (docs/deploy.md).
+# Switch it on with one line in deploy/.env:
+#   COMPOSE_FILE=compose.yaml:compose.no-model.yaml
+
+services:
+  agent:
+    # The image's own command (deploy/Dockerfile) plus --no-llm.
+    command: ["agent-pm", "run", "--host", "0.0.0.0", "--port", "8787", "--no-llm"]
+
+  ollama:
+    profiles: ["model"] # never enabled here, so `docker compose up` leaves it out

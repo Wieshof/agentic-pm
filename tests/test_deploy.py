@@ -1,5 +1,6 @@
 """The server setup in deploy/ stays valid and exposes only what it should."""
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -50,3 +51,42 @@ def test_env_template_has_no_values_for_secrets() -> None:
             line.startswith("AGENT_PM_IMAP_PASSWORD=")
         ):
             assert line.endswith("="), line
+
+
+# ------------------------------------------------- small server without a model
+
+
+def no_model() -> dict[str, Any]:
+    data: dict[str, Any] = yaml.safe_load((DEPLOY / "compose.no-model.yaml").read_text())
+    return data
+
+
+def test_no_model_override_only_turns_the_model_off() -> None:
+    """Nothing else may change, least of all what is reachable from outside."""
+    services = no_model()["services"]
+    assert set(services) == {"agent", "ollama"}
+    assert set(services["agent"]) == {"command"}
+    assert services["ollama"] == {"profiles": ["model"]}
+
+
+def test_no_model_command_is_the_image_command_plus_no_llm() -> None:
+    line = next(
+        ln for ln in (DEPLOY / "Dockerfile").read_text().splitlines() if ln.startswith("CMD ")
+    )
+    image_command = json.loads(line.removeprefix("CMD "))
+    assert no_model()["services"]["agent"]["command"] == [*image_command, "--no-llm"]
+
+
+def test_no_service_needs_ollama_to_start() -> None:
+    # Compose refuses to start a service that depends on one whose profile is off.
+    for name, service in compose()["services"].items():
+        assert "ollama" not in service.get("depends_on", []), name
+
+
+def test_env_switch_names_existing_files_and_is_off_by_default() -> None:
+    lines = (DEPLOY / ".env.example").read_text().splitlines()
+    assert not [ln for ln in lines if ln.startswith("COMPOSE_FILE=")]
+    (switch,) = [ln for ln in lines if ln.startswith("# COMPOSE_FILE=")]
+    files = switch.removeprefix("# COMPOSE_FILE=").split(":")
+    assert files == ["compose.yaml", "compose.no-model.yaml"]
+    assert all((DEPLOY / f).is_file() for f in files)
