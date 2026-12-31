@@ -3,7 +3,8 @@
 Order of handling for one message from a known person:
 
 1. Encrypted (Matrix E2EE) → friendly note, nothing else.
-2. Voice note → transcribed locally (agentic_pm.speech), then treated as text.
+2. Voice note → transcribed locally (agentic_pm.speech), then treated as text;
+   a spoken "Make a plan for …" counts as `/plan …` (agentic_pm.commands).
 3. Reply to a signed proposal ("Should I set … to done?") + yes/no
    → `Guard.propose(owner_confirmed=True)`: applied if they're the owner,
    otherwise it becomes a normal approval request.
@@ -36,7 +37,7 @@ from agentic_pm.audit import RiskTier, classify_patch
 from agentic_pm.chat import tags
 from agentic_pm.chat.answers import parse_date, parse_estimate, yes_no
 from agentic_pm.chat.base import ChatEvent, ChatTransport
-from agentic_pm.commands import is_command
+from agentic_pm.commands import is_command, spoken
 from agentic_pm.config.team import TeamConfig
 from agentic_pm.email_routing import InboundMessage
 from agentic_pm.inbound import Router
@@ -100,6 +101,7 @@ class ChatRouter:
                 await self._say(transport, evt, handle, "chat_voice_failed")
                 return "voice_failed"
             voice = True
+            text = spoken(text) or text  # "Decision: …", said out loud
 
         tag = tags.parse(evt.reply_to_text)
         command = is_command(text)  # "/decision … Friday" is never an answer to a question

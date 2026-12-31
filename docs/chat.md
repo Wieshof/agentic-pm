@@ -12,7 +12,7 @@ Why Matrix and Signal first, and not WhatsApp: see [ADR-0005](adr/0005-chat-chan
 |-----------|--------------|
 | A reply to one of the agent's messages | Goes to that task, no number needed |
 | Free text with one task number, "#12 review is running" | Added to #12 as a note, the same as an email reply |
-| A voice note | Transcribed locally, then handled like text. The note on the ticket says "(voice note)". |
+| A voice note | Transcribed locally, then handled like text. The note on the ticket says "(voice note)". You can also ask for things out loud, see [voice notes](#voice-notes). |
 | "Friday" to "When should it be done?" | The agent asks back: "Should I set the due date of #12 to Fri 20 Nov 2026?" |
 | "yes" / "ja" to that question | The change is made, if they own the task. Otherwise the owner gets a normal approval request. |
 | `/decision …`, `/notes …`, `/agenda`, `/why …` | See [decisions and meetings](records.md#decisions-and-meetings) |
@@ -90,6 +90,15 @@ Signal is end-to-end encrypted, and signal-cli keeps the keys on your machine. R
 If someone hides their phone number in Signal's privacy settings, the agent can't match them to `team.yaml`. They'll need to allow their number to be seen by contacts.
 
 ## Voice notes
+
+Nobody says a slash out loud, so in a voice note you just ask:
+
+- "Please make a plan for the open day" or "Plan: the open day"
+- "Decision: we go with provider B"
+- "Meeting notes: Sam sends the offer by Friday"
+- "Agenda, please"
+
+German works the same way. Pause briefly after the first word, so the transcript gets a comma or full stop there. "The plan is fine" stays a normal update.
 
 Transcription runs **locally**. It's off until you choose an engine:
 

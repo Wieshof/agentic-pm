@@ -82,7 +82,7 @@ The link only carries the draft and a hash of its plan, so it stays short howeve
 
 Describe a goal, and the agent drafts the plan for you. Anyone in the team can ask:
 
-- **Email or chat:** start the message with `/plan` (or `plan:`), then the goal. In email, a subject like `Plan: Open day flyer` works too, with the details in the body.
+- **Email or chat:** start the message with `/plan` (or `plan:`), then the goal. In email, a subject like `Plan: Open day flyer` works too, with the details in the body. In a [voice note](chat.md#voice-notes), say "Make a plan for …".
 - **Command line:** `agent-pm plan --from goal.md` shows the draft without writing anything. Add `--propose --as <handle>` to write it and ask the leads.
 
 Here's what happens:
@@ -141,6 +141,7 @@ When someone asks for more on a task, in any channel ("could you also add a CSV 
 
 - **the request in the person's own words**, quoted, plus who asked, how, and about which task
 - **the timeline impact**: the new work is drafted like a [plan from a goal](#a-plan-from-a-goal) and scheduled from today, and the task it was asked for waits for it. The change request says how much effort that is, when the new work could be done, whether the task's due date would move and by how many working days, which tasks waiting for it would be overtaken, and who would have more due than fits.
+- **the open risks** from the [RAID register](#the-raid-register) on that task and on the tasks waiting for it, highest score first. A risk counts if it names the task (like "#12") or is linked to it.
 - **the new work items**, in the same `agent-pm-plan` block as a plan draft, so you can edit them before deciding
 
 The leads get one approval link, with the impact in the message. **No work item exists before a lead approves.** Then:

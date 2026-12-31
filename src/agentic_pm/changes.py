@@ -8,6 +8,7 @@ leads, the agent now writes a `type:change-request` record:
 * its **timeline impact**: a what-if over the dependency graph. The new work is
   scheduled from today, the task it extends waits for it, and whatever waits for that
   task is listed when its date would be overtaken. Capacity collisions are named too.
+* the open **risks** (RAID register, #49) on that task and on what waits for it,
 * the new work as a plan (the WBS generator's model step and guard), in the same
   `agent-pm-plan` block as a plan draft.
 
@@ -18,17 +19,19 @@ task the request was about is linked to wait for them.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import TYPE_CHECKING
 
-from agentic_pm import i18n
+from agentic_pm import i18n, raid
 from agentic_pm.adapters._text import format_hours
 from agentic_pm.adapters.base import AuditMeta, RecordType, Task
 from agentic_pm.audit import audit_meta_in
 from agentic_pm.engine.capacity import working_days
 from agentic_pm.engine.dependencies import DependencyGraph
 from agentic_pm.knowledge import inert
+from agentic_pm.raid import RaidItem
 from agentic_pm.wbs import WbsResult, collision_notes, generate_wbs, schedule_plan, team_context
 
 if TYPE_CHECKING:
@@ -36,6 +39,9 @@ if TYPE_CHECKING:
     from agentic_pm.config.team import TeamConfig
     from agentic_pm.llm.base import LLMProvider
     from agentic_pm.plans import Plan
+
+
+MAX_RISKS = 5  # listed in the request; the rest is counted
 
 
 @dataclass
@@ -48,6 +54,7 @@ class Impact:
     slip_days: int = 0  # working days the task moves
     waiting: list[Task] = field(default_factory=list)  # downstream tasks overtaken by new_due
     capacity: list[str] = field(default_factory=list)  # collision notes
+    risks: list[RaidItem] = field(default_factory=list)  # open, on the task or what waits for it
 
 
 def assess(
@@ -76,7 +83,31 @@ def assess(
                 for t in graph.downstream(task.ref)
                 if t.due is not None and t.due <= impact.new_due
             ]
+    impact.risks = open_risks(task, graph, cfg)
     return sched.plan, impact
+
+
+def open_risks(task: Task, graph: DependencyGraph, cfg: TeamConfig) -> list[RaidItem]:
+    """Open RAID items about `task` or anything waiting for it, highest score first.
+
+    "About" is the item's `about` field, a dependency link, or a mention like "#12"."""
+    affected = [task]
+    if str(task.ref) in graph.tasks:
+        affected += graph.downstream(task.ref)
+    found = []
+    for other in graph.tasks.values():
+        item = raid.parse(other, cfg)
+        if item is None or not item.open or other.ref.source != task.ref.source:
+            continue
+        text = f"{item.about or ''}\n{other.title}\n{other.description or ''}"
+        if any(
+            graph.linked(other.ref, t.ref)
+            or re.search(rf"(?<![\w#]){re.escape(t.ref.label)}(?![\w-])", text)
+            for t in affected
+            if t.ref != other.ref
+        ):
+            found.append(item)
+    return sorted(found, key=lambda i: (-(i.score or 0), i.task.ref.label))
 
 
 def summary(impact: Impact, task: Task, lang: str) -> str:
@@ -140,6 +171,12 @@ def render_request(
         )
         lines.append("- " + t["waiting"].format(task=task.ref.label, tasks=waiting))
     lines += [f"- {t['capacity']} {_one_line(note)}" for note in impact.capacity]
+    lines += ["", f"#### {t['risks']}", ""]
+    lines += [f"- {_one_line(inert(raid.line(i, lang)))}" for i in impact.risks[:MAX_RISKS]]
+    if len(impact.risks) > MAX_RISKS:
+        lines.append(f"- {t['more_risks'].format(n=len(impact.risks) - MAX_RISKS)}")
+    if not impact.risks:
+        lines.append(f"- {t['no_risks']}")
     return "\n".join(lines)
 
 

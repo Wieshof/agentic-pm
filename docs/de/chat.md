@@ -12,7 +12,7 @@ Warum zuerst Matrix und Signal und nicht WhatsApp, steht in [ADR-0005](../adr/00
 |-------------|--------------|
 | Eine Antwort auf eine Nachricht des Agenten | Landet bei genau dieser Aufgabe, ohne Nummer |
 | Freitext mit einer Aufgabennummer, „#12 Review läuft“ | Wird als Notiz an #12 gehängt, wie eine Antwort per E-Mail |
-| Eine Sprachnachricht | Wird lokal transkribiert und dann wie Text behandelt. Die Notiz im Ticket ist mit „(Sprachnachricht)“ markiert. |
+| Eine Sprachnachricht | Wird lokal transkribiert und dann wie Text behandelt. Die Notiz im Ticket ist mit „(Sprachnachricht)“ markiert. Du kannst auch gesprochen um etwas bitten, siehe [Sprachnachrichten](#sprachnachrichten). |
 | „Freitag“ auf „Bis wann soll es fertig sein?“ | Der Agent fragt zurück: „Soll ich den Termin von #12 auf Fr., 20.11.2026 setzen?“ |
 | „ja“ auf diese Frage | Die Änderung wird gemacht, wenn die Aufgabe Dir gehört. Sonst bekommt die zuständige Person eine normale Freigabeanfrage. |
 | `/entscheidung …`, `/notizen …`, `/tagesordnung`, `/warum …` | Siehe [Entscheidungen und Besprechungen](records.md#entscheidungen-und-besprechungen) |
@@ -90,6 +90,15 @@ Signal ist Ende-zu-Ende-verschlüsselt, und signal-cli hält die Schlüssel auf 
 Wer in den Signal-Einstellungen seine Nummer verbirgt, kann vom Agenten nicht `team.yaml` zugeordnet werden. Dann muss die Nummer für Kontakte sichtbar sein.
 
 ## Sprachnachrichten
+
+Niemand spricht einen Schrägstrich mit, deshalb sagst Du in einer Sprachnachricht einfach, was Du brauchst:
+
+- „Mach bitte einen Plan für den Tag der offenen Tür“ oder „Plan: der Tag der offenen Tür“
+- „Entscheidung: Wir nehmen Anbieter B“
+- „Protokoll: Sam schickt das Angebot bis Freitag“
+- „Tagesordnung, bitte“
+
+Auf Englisch geht es genauso. Mach nach dem ersten Wort eine kurze Pause, damit dort ein Komma oder Punkt im Text landet. „Der Plan passt“ bleibt eine normale Rückmeldung.
 
 Die Transkription läuft **lokal**. Sie ist aus, bis Du eine Engine wählst:
 

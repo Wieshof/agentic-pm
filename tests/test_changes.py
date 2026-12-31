@@ -18,7 +18,7 @@ from agentic_pm.inbound import Router
 from agentic_pm.llm.base import ChatMessage, Completion
 from agentic_pm.notify import RecordingNotifier
 from agentic_pm.plans import Plan, read_draft
-from agentic_pm.records import read_block
+from agentic_pm.records import read_block, write_block
 
 KEY = "c" * 32
 REPO = "acme/app"
@@ -152,6 +152,38 @@ async def test_impact_says_what_moves_and_who_waits() -> None:
     )
     assert "#13 Launch post (2026-12-09)" in text
     assert "Effort: about 20h in 2 work items." in summary(impact, task, "en")
+
+
+async def test_impact_names_the_open_risks_around_the_task() -> None:
+    def risk(i: int, title: str, p: int, status: TaskStatus = TaskStatus.OPEN, **f: Any) -> Task:
+        return Task(
+            ref=ref(i),
+            title=title,
+            status=status,
+            labels=["type:risk"],
+            description=write_block("", {"probability": p, "impact": 4, **f}),
+        )
+
+    tasks = [
+        risk(20, "Finance <b>changes</b> its mind", 2, about="#12"),
+        risk(21, "Agency is late for #13", 4),  # #13 waits for #12
+        risk(22, "Server room floods", 5),  # about nothing here
+        risk(23, "Old worry about #12", 5, TaskStatus.DONE),
+        risk(24, "Mentions #120 only", 5),
+    ]
+    t = tracker()
+    for x in tasks:
+        t._tasks[str(x.ref)] = x
+    task = await t.get_task(ref(12))
+    graph = await DependencyGraph.build(t, REPO)
+    _, impact = assess(Plan.model_validate(PLAN), task, graph, cfg(), MONDAY)
+    assert [i.task.ref.id for i in impact.risks] == ["21", "20"]
+    text = render_request(REQUEST, task, impact, "en", requester="Sam", channel="email")
+    assert "#### Open risks" in text and "#21 Agency is late for #13 · score 16" in text
+    assert "<b>" not in text
+    impact.risks = []
+    text = render_request(REQUEST, task, impact, "en", requester="Sam", channel="email")
+    assert "None in the register" in text
 
 
 async def test_impact_when_it_fits_or_there_is_no_date() -> None:

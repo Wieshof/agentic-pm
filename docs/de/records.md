@@ -82,7 +82,7 @@ Der Link trägt nur den Entwurf und einen Hash seines Plans, deshalb bleibt er k
 
 Beschreib ein Ziel, und der Agent entwirft den Plan dazu. Fragen kann jede und jeder im Team:
 
-- **E-Mail oder Chat:** Beginn die Nachricht mit `/plan` (oder `plan:`), dann das Ziel. Per E-Mail geht auch ein Betreff wie `Plan: Flyer für den Tag der offenen Tür`, mit den Details im Text.
+- **E-Mail oder Chat:** Beginn die Nachricht mit `/plan` (oder `plan:`), dann das Ziel. Per E-Mail geht auch ein Betreff wie `Plan: Flyer für den Tag der offenen Tür`, mit den Details im Text. In einer [Sprachnachricht](chat.md#sprachnachrichten) sagst Du „Mach einen Plan für …“.
 - **Kommandozeile:** `agent-pm plan --from ziel.md` zeigt den Entwurf, ohne etwas zu schreiben. Mit `--propose --as <Kürzel>` wird er geschrieben, und die Teamleitungen werden gefragt.
 
 So läuft es ab:
@@ -141,6 +141,7 @@ Bittet jemand in irgendeinem Kanal um mehr bei einer Aufgabe („Könntest Du au
 
 - **der Bitte in den eigenen Worten der Person**, zitiert, dazu wer gefragt hat, wie und zu welcher Aufgabe
 - **der Auswirkung auf den Zeitplan**: Die neue Arbeit wird wie ein [Plan aus einem Ziel](#ein-plan-aus-einem-ziel) entworfen und ab heute eingeplant, und die Aufgabe, um die es ging, wartet darauf. Der Antrag sagt, wie viel Aufwand das ist, wann die neue Arbeit fertig sein könnte, ob sich der Termin der Aufgabe verschiebt und um wie viele Arbeitstage, welche wartenden Aufgaben überholt würden und wer mehr fällig hätte, als hineinpasst.
+- **den offenen Risiken** aus dem [RAID-Register](#das-raid-register) zu dieser Aufgabe und zu denen, die auf sie warten, das höchste zuerst. Ein Risiko zählt, wenn es die Aufgabe nennt (wie „#12“) oder mit ihr verknüpft ist.
 - **den neuen Arbeitspaketen**, im selben `agent-pm-plan`-Block wie bei einem Planentwurf, damit Du sie vor der Entscheidung bearbeiten kannst
 
 Die Teamleitungen bekommen einen Freigabelink, mit der Auswirkung in der Nachricht. **Vor der Freigabe gibt es kein einziges Arbeitspaket.** Dann:

@@ -50,6 +50,15 @@ lexicon:
   decision_lines: ["decision", "decided", "agreed"]
   action_lines: ["action", "action item", "todo", "to do"]
   decision_noise: ["why", "did", "decide", "decided", "decision", "decisions", "have", "not"]
+  # The same requests said out loud in a voice note (agentic_pm.commands.spoken)
+  spoken_slash: ["slash"]
+  spoken_plan: ["plan"]
+  spoken_polite: ["hi", "hey", "hello", "ok", "okay", "please", "so"]
+  spoken_ask: ["can you", "could you", "would you", "i need you to"]
+  spoken_make: ["make", "create", "draft", "write", "prepare", "record", "note", "put", "take", "save"]
+  spoken_make_end: []
+  spoken_new: ["a", "a new", "a draft", "a project"]
+  spoken_about: ["for", "to", "on how to"]
 
 texts:
   messages:
@@ -395,6 +404,9 @@ texts:
     no_forecast: none yet (some items have no date)
     mitigation_hint: 'Who decides whether to move the date, cut scope or add help?'
   change:
+    risks: Open risks
+    no_risks: None in the register for this task or for what waits for it.
+    more_risks: '… and {n} more'
     title: Change request
     requested: 'Asked for by {name} via {channel}, about {task}.'
     impact: Timeline impact

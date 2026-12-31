@@ -49,6 +49,14 @@ lexicon:
   decision_lines: ["entscheidung", "entschieden", "beschluss", "beschlossen"]
   action_lines: ["aufgabe", "maßnahme"]
   decision_noise: ["warum", "wieso", "weshalb", "haben", "entschieden", "entscheidung", "entscheidungen", "beschlossen", "nicht"]
+  spoken_slash: ["schrägstrich"]
+  spoken_plan: ["plan"]
+  spoken_polite: ["hallo", "hi", "hey", "servus", "ok", "okay", "bitte", "also"]
+  spoken_ask: ["kannst du", "könntest du", "würdest du"]
+  spoken_make: ["mach", "mache", "erstell", "erstelle", "entwirf", "schreib", "schreibe", "halt", "halte", "notier", "notiere", "speicher", "speichere"]
+  spoken_make_end: ["machen", "erstellen", "entwerfen", "schreiben", "vorbereiten"]
+  spoken_new: ["einen", "einen neuen", "nen"]
+  spoken_about: ["für", "zu", "zum", "zur"]
 
 texts:
   messages:
@@ -394,6 +402,9 @@ texts:
     no_forecast: noch keine (manche Einträge haben kein Datum)
     mitigation_hint: 'Wer entscheidet, ob der Termin wandert, Umfang wegfällt oder Hilfe dazukommt?'
   change:
+    risks: Offene Risiken
+    no_risks: Im Register steht keines zu dieser Aufgabe oder zu dem, was auf sie wartet.
+    more_risks: '… und {n} weitere'
     title: Änderungsantrag
     requested: 'Gewünscht von {name} per {channel}, zu {task}.'
     impact: Auswirkung auf den Zeitplan

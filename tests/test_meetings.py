@@ -19,7 +19,7 @@ from agentic_pm.chat import tags
 from agentic_pm.chat.base import ChatEvent
 from agentic_pm.chat.inbound import ChatRouter
 from agentic_pm.cli import main
-from agentic_pm.commands import asks_why, command_of
+from agentic_pm.commands import asks_why, command_of, spoken
 from agentic_pm.config.team import TeamConfig
 from agentic_pm.decisions import Decision
 from agentic_pm.email_routing import InboundMessage
@@ -153,6 +153,40 @@ def decision(i: int, text: str, days_ago: int = 1, **kw: Any) -> Task:
 )
 def test_commands_in_any_language(subject: str, text: str, want: Any) -> None:
     assert command_of(subject, text) == want
+
+
+@pytest.mark.parametrize(
+    ("said", "want"),
+    [
+        ("Plan, open day flyer by March.", "/plan open day flyer by March."),
+        ("Slash plan open day", "/plan open day"),
+        ("Please make a plan for the open day.", "/plan the open day."),
+        ("Hey, can you draft a plan for the open day?", "/plan the open day?"),
+        ("Mach bitte einen Plan für den Umzug.", "/plan den Umzug."),
+        ("Kannst du einen Plan für den Umzug erstellen?", "/plan den Umzug"),
+        ("Decision. We go with B.", "/decision We go with B."),
+        ("Please record the decision: we go with B.", "/decision we go with B."),
+        ("Entscheidung, wir nehmen B.", "/decision wir nehmen B."),
+        ("Halte die Entscheidung fest: wir nehmen B.", "/decision wir nehmen B."),
+        ("Meeting notes. Sam sends the offer.", "/notes Sam sends the offer."),
+        ("Agenda, please.", "/agenda"),
+        ("Can you prepare the agenda for Monday?", "/agenda"),
+        ("Kannst du die Tagesordnung für Montag vorbereiten?", "/agenda"),
+        # Ordinary updates stay ordinary updates.
+        ("The plan is fine, I'll be done Friday.", None),
+        ("Plan is fine for Friday.", None),
+        ("Can you send the plan for #12?", None),
+        ("Kannst du den Plan für #12 schicken?", None),
+        ("I made a plan for the open day.", None),
+        ("The decision is still open.", None),
+        ("Decision is still open, I'll ask Kim.", None),
+        ("The agenda is on the wiki.", None),
+        ("Notes are in the folder.", None),
+        ("I'm done with number twelve.", None),
+    ],
+)
+def test_requests_said_out_loud(said: str, want: str | None) -> None:
+    assert spoken(said) == want
 
 
 def test_why_questions_in_plain_words() -> None:
@@ -482,6 +516,32 @@ async def test_a_command_in_chat_is_never_read_as_an_answer() -> None:
     transport: Any = Transport()
     assert await chat.handle(transport, evt) == "decision_recorded"
     assert transport.replies == []
+
+
+@pytest.mark.parametrize("voice", [True, False])
+async def test_only_voice_notes_are_read_as_spoken_requests(voice: bool) -> None:
+    class Ear:
+        async def transcribe(self, audio: bytes, language: str | None = None) -> str:
+            return "Decision, we go with provider B."
+
+    class VoiceTransport(Transport):
+        async def fetch_audio(self, evt: ChatEvent, audio_id: str) -> bytes:
+            return b"OGG"
+
+    w = World()
+    chat = ChatRouter(w.cfg, w.router, Ear(), today=lambda: MONDAY)
+    evt = ChatEvent(
+        platform="matrix",
+        sender="@sam:acme.test",
+        room="!r",
+        event_id="1",
+        text="" if voice else "Decision, we go with provider B.",
+        audio=["a"] if voice else [],
+    )
+    transport: Any = VoiceTransport()
+    got = await chat.handle(transport, evt)
+    assert got == ("decision_recorded" if voice else "asked_for_task")
+    assert len(await w.new()) == int(voice)
 
 
 def test_cli(capsys: pytest.CaptureFixture[str]) -> None:
