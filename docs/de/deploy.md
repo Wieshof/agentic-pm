@@ -48,6 +48,8 @@ Docker Compose lässt `ollama` dann weg und startet den Agenten mit `--no-llm`. 
 | „Könntest Du auch noch …“ | Wird als Notiz gespeichert. Es wird nicht als Zusatzarbeit erkannt, die Leitungen erfahren also nichts davon, und es entsteht kein Änderungsantrag |
 | „Danke!“ per Mail oder Chat | Wird auch als Notiz gespeichert |
 | `/plan <Ziel>` | Liefert ein Gerüst zum Ausfüllen, keinen ausgearbeiteten Plan |
+| „Wir haben uns auf Anbieter B geeinigt“ in einer Antwort | Wird als Notiz gespeichert, nicht als Entscheidung festgehalten. Mit `/entscheidung …` klappt es weiterhin |
+| Besprechungsnotizen (`/notizen`) | Nur Zeilen wie `Entscheidung: …` oder `Aufgabe: Sam: … bis Freitag` werden erkannt, kein Fließtext ([Format](records.md#entscheidungen-und-besprechungen)) |
 
 **Das Modell später ergänzen:** Vergrößere den Server auf mindestens 16 GB, setz ein `#` vor die Zeile `COMPOSE_FILE` und dann:
 

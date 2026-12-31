@@ -48,6 +48,8 @@ Docker Compose then leaves out `ollama` and starts the agent with `--no-llm`. Th
 | "Could you also add …" | Saved as a note. It isn't recognised as extra work, so the leads aren't told and no change request is made |
 | "Thanks!" by email or chat | Also saved as a note |
 | `/plan <goal>` | Gives an outline to fill in, not a drafted plan |
+| "We agreed to go with provider B" in a reply | Saved as a note, not recorded as a decision. `/decision …` still records one |
+| Meeting notes (`/notes`) | Only lines marked `Decision: …` or `Action: Sam: … by Friday` are picked up, not free text ([format](records.md#decisions-and-meetings)) |
 
 **Adding the model later:** resize the server to at least 16 GB, put a `#` in front of the `COMPOSE_FILE` line, then:
 
