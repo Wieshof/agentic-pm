@@ -282,18 +282,7 @@ class Runtime:
 
     async def agreed_baselines(self) -> dict[str | None, baselines.Baseline]:
         """The latest merged baseline per source (or of the one tracker)."""
-        out: dict[str | None, baselines.Baseline] = {}
-        keys: list[str | None] = list(self.cfg.sources) if self.cfg.multi else [None]
-        for key in keys:
-            project = baselines.project_of(self.cfg, key)
-            try:
-                found = await baselines.latest(self.adapter, project) if project else None
-            except Exception:
-                log.warning("reading the baseline of %s failed", key or project, exc_info=True)
-                continue
-            if found is not None:
-                out[key] = found
-        return out
+        return await baselines.agreed(self.cfg, self.adapter)
 
     async def weekly_digest(self) -> int:
         today = self.today()
@@ -473,13 +462,13 @@ def build_runtime(
         from agentic_pm.llm import provider_from_settings
 
         provider = provider_from_settings(cfg.llm)
-    router = Router(cfg, guard, notifier, provider)
+    tz = ZoneInfo(cfg.project.timezone)
+    router = Router(cfg, guard, notifier, provider, today=lambda: datetime.now(tz).date())
     chat_router = None
     if chats:
         from agentic_pm.chat.inbound import ChatRouter
         from agentic_pm.speech import transcriber_from_settings
 
-        tz = ZoneInfo(cfg.project.timezone)
         chat_router = ChatRouter(
             cfg,
             router,

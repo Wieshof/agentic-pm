@@ -15,6 +15,7 @@ Why Matrix and Signal first, and not WhatsApp: see [ADR-0005](adr/0005-chat-chan
 | A voice note | Transcribed locally, then handled like text. The note on the ticket says "(voice note)". |
 | "Friday" to "When should it be done?" | The agent asks back: "Should I set the due date of #12 to Fri 20 Nov 2026?" |
 | "yes" / "ja" to that question | The change is made, if they own the task. Otherwise the owner gets a normal approval request. |
+| `/decision …`, `/notes …`, `/agenda`, `/why …` | See [decisions and meetings](records.md#decisions-and-meetings) |
 | "#12 is done" while #12 is still open | See [Triangulation](#triangulation-when-the-story-doesnt-add-up) below |
 
 Messages from people who aren't in `team.yaml` are ignored. A Matrix invite from a stranger is never accepted, and the agent only joins direct chats, never group rooms, so nobody else reads task details there.

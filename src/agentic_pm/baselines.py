@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 from datetime import date
 from typing import TYPE_CHECKING
@@ -35,6 +36,8 @@ from agentic_pm.engine.dependencies import DependencyGraph
 if TYPE_CHECKING:
     from agentic_pm.adapters.base import PullRequest
     from agentic_pm.config.team import TeamConfig
+
+log = logging.getLogger(__name__)
 
 DIR = ".agent-pm/baselines"
 _FILE = re.compile(r"^\d{4}-\d{2}-\d{2}\.json$")
@@ -125,6 +128,22 @@ def slippage(baseline: Baseline, graph: DependencyGraph, today: date) -> list[Sl
 
 def project_of(cfg: TeamConfig, source: str | None) -> str:
     return source if cfg.multi and source else (cfg.project.repo or "")
+
+
+async def agreed(cfg: TeamConfig, adapter: TrackerAdapter) -> dict[str | None, Baseline]:
+    """The latest merged baseline per source (or of the one tracker)."""
+    out: dict[str | None, Baseline] = {}
+    keys: list[str | None] = list(cfg.sources) if cfg.multi else [None]
+    for key in keys:
+        project = project_of(cfg, key)
+        try:
+            found = await latest(adapter, project) if project else None
+        except Exception:
+            log.warning("reading the baseline of %s failed", key or project, exc_info=True)
+            continue
+        if found is not None:
+            out[key] = found
+    return out
 
 
 async def propose(

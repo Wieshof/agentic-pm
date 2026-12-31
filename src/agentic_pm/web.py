@@ -28,7 +28,7 @@ from agentic_pm import i18n, records
 from agentic_pm.actions import Guard
 from agentic_pm.adapters._text import format_hours
 from agentic_pm.adapters.base import Task
-from agentic_pm.approvals import ExpiredToken, InvalidToken, PlanApproval
+from agentic_pm.approvals import ActionApproval, ExpiredToken, InvalidToken, PlanApproval
 from agentic_pm.messages import describe_patch
 from agentic_pm.plans import plan_groups, read_draft
 
@@ -134,6 +134,8 @@ def create_app(
             return _page("agent-pm", "<p>Approvals are not configured.</p>", 503)
         if isinstance(any_req, PlanApproval):
             return await show_plan(token, any_req)
+        if isinstance(any_req, ActionApproval):
+            return show_action(token, any_req)
         req = any_req
         lang = cfg.language_of(req.approver)
         t = _t(lang)
@@ -172,6 +174,19 @@ def create_app(
             f"<input type='hidden' name='t' value='{html.escape(token)}'>"
             f"<button name='decision' value='approve'>{t['approve']}</button>"
             f"<button name='decision' value='decline'>{t['decline']}</button></form>"
+        )
+
+    def show_action(token: str, req: ActionApproval) -> Response:
+        lang = cfg.language_of(req.approver)
+        t, m = _t(lang), i18n.texts("meeting", lang)
+        actor = cfg.display_name(req.actor) if req.actor in cfg.people else req.actor
+        due = i18n.friendly_date(req.due, lang) if req.due else m["no_due"]
+        return _page(
+            t["title"],
+            f"<h2>{t['title']}, {html.escape(cfg.display_name(req.approver))} 👋</h2>"
+            f"<div class='card'><p>{t['action_intro'].format(actor=html.escape(actor))}</p>"
+            f"<p><strong>{html.escape(html.unescape(req.title))}"
+            f"</strong><br>{html.escape(due)}</p></div>" + _buttons(token, t),
         )
 
     async def show_plan(token: str, req: PlanApproval) -> Response:
@@ -239,7 +254,13 @@ def create_app(
         except InvalidToken:
             return _page("agent-pm", f"<p>{_t('en')['invalid']}</p>", 400)
         t = _t(cfg.language_of(req.approver))
-        decide_fn = guard.decide_plan if isinstance(req, PlanApproval) else guard.decide
+        decide_fn = (
+            guard.decide_plan
+            if isinstance(req, PlanApproval)
+            else guard.decide_action
+            if isinstance(req, ActionApproval)
+            else guard.decide
+        )
         try:
             outcome = await decide_fn(token, approve=decision == "approve")
         except ExpiredToken:  # ran out in the moment between both checks

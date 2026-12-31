@@ -4,7 +4,7 @@
 
 From Phase 4 on, the agent keeps a project's records: risks, decisions, change requests, plan drafts and milestones. It keeps them **in your tracker**, as ordinary items your team can read and edit without the agent ([ADR-0003](adr/0003-pm-records-without-a-database.md)). There is no agent database.
 
-> **Status:** the foundation (step 4.0) is built, with plan drafts approved by one link, and so are the first features on top of it: a [plan drafted from a goal](#a-plan-from-a-goal) (4.1), the [RAID register](#the-raid-register) (4.2), [change requests](#change-requests) (4.3) [baselines](#baselines) (4.4) and the [monthly health check](#the-monthly-health-check) (4.5). GitHub and spreadsheets (`.xlsx` / `.csv`) can create items, links and milestones. Decisions and meetings come next ([Phase 4 plan](plan-phase-4.md)).
+> **Status:** the foundation (step 4.0) is built, with plan drafts approved by one link, and so are the first features on top of it: a [plan drafted from a goal](#a-plan-from-a-goal) (4.1), the [RAID register](#the-raid-register) (4.2), [change requests](#change-requests) (4.3), [baselines](#baselines) (4.4), the [monthly health check](#the-monthly-health-check) (4.5) and [decisions and meetings](#decisions-and-meetings) (4.6). GitHub and spreadsheets (`.xlsx` / `.csv`) can create items, links and milestones. Quality and closure come next ([Phase 4 plan](plan-phase-4.md)).
 
 ## How a record looks
 
@@ -51,7 +51,8 @@ Creating follows the same tiers as every other change ([what it may change](guar
 |------|--------------|
 | Proposing a risk, assumption, issue, dependency, decision or change request | Nobody: it's low-risk and audited, and you can close it if you disagree |
 | A dependency link between two items | Nobody: low-risk and audited |
-| New work items and milestones | A lead, always. They come from an approved plan draft or change request, never on their own |
+| An action item from meeting notes | The person who would own it. It can only become *their* task |
+| Other new work items and milestones | A lead, always. They come from an approved plan draft or change request, never on their own |
 
 Every created item carries the signed audit footer in its description: who caused it, through which channel and why. The webhook for an item the agent created itself is ignored, so it never reacts to its own writes.
 
@@ -190,6 +191,36 @@ An area without data yet (no due dates, no baseline, nothing finished) is ⚪ gr
 Like everything else, it's about the work, never about people: no names, no counts per person ([ADR-0004](adr/0004-people-data-boundaries.md)).
 
 To see it any time: `agent-pm health` (or `agent-pm health --demo`).
+
+## Decisions and meetings
+
+"Why did we do it like this again?" The agent keeps decisions where the work is, drafts your next agenda, and turns meeting notes into decisions and tasks. You write to it by email or chat:
+
+| You send | What happens |
+|----------|--------------|
+| `/decision We ship without the export, finance needs it in March` | Becomes a `type:decision` item with the date and who sent it. Name a task ("#12") and that task gets a link to it |
+| `/agenda` | An agenda draft: what waits for a decision, which risks need a look, what was decided in the last two weeks |
+| `/notes` and your meeting notes | Decisions are written down, and everyone with an action item is asked to confirm it |
+| `/why did we drop the export` | The recorded decision in its original words, with date and link. "Why did we …?" works too |
+
+By email, the subject works as well: `Decision: …` or `Meeting notes: …`. The German words (`/entscheidung`, `/notizen`, `/tagesordnung`, `/warum`) work in every project.
+
+**Decisions in a thread.** If someone replies "we agreed to go with provider B" on a task, the local model recognises it. The reply stays on the task, and the decision is recorded too. An open decision stands; close it when it no longer applies.
+
+**Action items need a yes from their owner.** The owner gets a link with the title and due date. Only when they confirm does the task exist, assigned to them. If they decline, whoever sent the notes hears about it. Items without a clear owner come back to the sender, and nobody is guessed.
+
+**Nothing is invented.** Numbers, ticket ids and people that aren't in the notes are rejected, and a due date only counts if its words are in the notes. Without a model, lines like these always work:
+
+```text
+Decision: We ship without the export.
+Action: Sam: send the offer by Friday
+```
+
+**The notes themselves aren't kept.** Only the decisions and action items are, so a side remark in a meeting doesn't end up in the tracker.
+
+**Prefer files?** With `decision_log: repo` under `project:`, decisions become Markdown files in `.agent-pm/decisions/`, proposed as a pull request. They count once merged.
+
+In the terminal: `agent-pm agenda` and `agent-pm why "drop the export"`.
 
 ## Which trackers can create
 

@@ -4,7 +4,7 @@
 
 Ab Phase 4 führt der Agent die Einträge eines Projekts: Risiken, Entscheidungen, Änderungsanträge, Planentwürfe und Meilensteine. Er führt sie **in Deinem Tracker**, als ganz normale Einträge, die Dein Team auch ohne den Agenten lesen und bearbeiten kann ([ADR-0003](../adr/0003-pm-records-without-a-database.de.md)). Eine Datenbank des Agenten gibt es nicht.
 
-> **Stand:** Die Grundlage (Schritt 4.0) ist gebaut, auch Planentwürfe mit einem einzigen Freigabelink, und ebenso die ersten Funktionen darauf: ein [Plan aus einem Ziel](#ein-plan-aus-einem-ziel) (4.1), das [RAID-Register](#das-raid-register) (4.2), [Änderungsanträge](#änderungsanträge) (4.3) [Basispläne](#basispläne) (4.4) und der [monatliche Gesundheitscheck](#der-monatliche-gesundheitscheck) (4.5). Bei GitHub und Tabellen (`.xlsx` / `.csv`) kann er Einträge, Verknüpfungen und Meilensteine anlegen. Als Nächstes kommen Entscheidungen und Besprechungen ([Plan für Phase 4](plan-phase-4.md)).
+> **Stand:** Die Grundlage (Schritt 4.0) ist gebaut, auch Planentwürfe mit einem einzigen Freigabelink, und ebenso die ersten Funktionen darauf: ein [Plan aus einem Ziel](#ein-plan-aus-einem-ziel) (4.1), das [RAID-Register](#das-raid-register) (4.2), [Änderungsanträge](#änderungsanträge) (4.3), [Basispläne](#basispläne) (4.4), der [monatliche Gesundheitscheck](#der-monatliche-gesundheitscheck) (4.5) und [Entscheidungen und Besprechungen](#entscheidungen-und-besprechungen) (4.6). Bei GitHub und Tabellen (`.xlsx` / `.csv`) kann er Einträge, Verknüpfungen und Meilensteine anlegen. Als Nächstes kommen Qualität und Abschluss ([Plan für Phase 4](plan-phase-4.md)).
 
 ## Wie ein Eintrag aussieht
 
@@ -51,7 +51,8 @@ Für das Anlegen gelten dieselben Stufen wie für jede andere Änderung ([was er
 |-----|---------------|
 | Ein Risiko, eine Annahme, ein Problem, eine Abhängigkeit, eine Entscheidung oder einen Änderungsantrag vorschlagen | Niemand: geringes Risiko, protokolliert, und Du kannst den Eintrag schließen, wenn Du anderer Meinung bist |
 | Eine Abhängigkeit zwischen zwei Einträgen | Niemand: geringes Risiko, protokolliert |
-| Neue Arbeitspakete und Meilensteine | Immer eine Teamleitung. Sie kommen aus einem freigegebenen Planentwurf oder Änderungsantrag, nie einfach so |
+| Eine Aufgabe aus Besprechungsnotizen | Die Person, die sie übernehmen soll. Es kann nur *ihre* Aufgabe werden |
+| Andere neue Arbeitspakete und Meilensteine | Immer eine Teamleitung. Sie kommen aus einem freigegebenen Planentwurf oder Änderungsantrag, nie einfach so |
 
 Jeder angelegte Eintrag trägt in der Beschreibung die signierte Protokollzeile: wer ihn ausgelöst hat, über welchen Kanal und warum. Den Webhook für einen Eintrag, den der Agent selbst angelegt hat, ignoriert er, damit er nie auf seine eigenen Änderungen reagiert.
 
@@ -190,6 +191,36 @@ Ein Bereich ohne Daten (keine Termine, kein Basisplan, nichts erledigt) ist ⚪ 
 Wie alles andere geht es um die Arbeit, nie um Menschen: keine Namen, keine Zahlen pro Person ([ADR-0004](../adr/0004-people-data-boundaries.de.md)).
 
 Jederzeit ansehen: `agent-pm health` (oder `agent-pm health --demo`).
+
+## Entscheidungen und Besprechungen
+
+„Warum haben wir das noch mal so gemacht?“ Der Agent hält Entscheidungen dort fest, wo gearbeitet wird, entwirft Deine nächste Agenda und macht aus Besprechungsnotizen Entscheidungen und Aufgaben. Schreib ihm per E-Mail oder Chat:
+
+| Du schickst | Was passiert |
+|-------------|--------------|
+| `/entscheidung Wir liefern ohne Export aus, die Buchhaltung braucht ihn erst im März` | Wird ein `type:decision`-Eintrag mit Datum und Absender. Nennst Du eine Aufgabe („#12“), bekommt sie einen Verweis darauf |
+| `/tagesordnung` | Ein Agenda-Entwurf: was auf eine Entscheidung wartet, welche Risiken einen Blick brauchen, was in den letzten zwei Wochen entschieden wurde |
+| `/notizen` und Deine Besprechungsnotizen | Entscheidungen werden festgehalten, und alle mit einer Aufgabe werden um Bestätigung gebeten |
+| `/warum haben wir den Export gestrichen` | Die festgehaltene Entscheidung im Originalwortlaut, mit Datum und Link. „Warum haben wir …?“ klappt auch |
+
+Per E-Mail geht es auch über den Betreff: `Entscheidung: …` oder `Protokoll: …`. Die englischen Wörter (`/decision`, `/notes`, `/agenda`, `/why`) funktionieren in jedem Projekt.
+
+**Entscheidungen im Gespräch.** Antwortet jemand bei einer Aufgabe „wir haben uns auf Anbieter B geeinigt“, erkennt das lokale Modell das. Die Antwort bleibt an der Aufgabe, und die Entscheidung wird zusätzlich festgehalten. Eine offene Entscheidung gilt; schließ sie, wenn sie nicht mehr gilt.
+
+**Aufgaben brauchen ein Ja der zuständigen Person.** Sie bekommt einen Link mit Titel und Termin. Erst wenn sie bestätigt, gibt es die Aufgabe, und zwar für sie. Lehnt sie ab, erfährt es die Person, die die Notizen geschickt hat. Ist nicht klar, wer etwas macht, kommt der Punkt zurück, und niemand wird geraten.
+
+**Nichts wird erfunden.** Zahlen, Ticketnummern und Personen, die nicht in den Notizen stehen, werden verworfen, und ein Termin zählt nur, wenn er wörtlich in den Notizen steht. Ohne Modell klappen Zeilen wie diese immer:
+
+```text
+Entscheidung: Wir liefern ohne Export aus.
+Aufgabe: Sam: Angebot schicken bis Freitag
+```
+
+**Die Notizen selbst werden nicht aufbewahrt.** Nur Entscheidungen und Aufgaben bleiben, damit keine Nebenbemerkung im Tracker landet.
+
+**Lieber Dateien?** Mit `decision_log: repo` unter `project:` werden Entscheidungen zu Markdown-Dateien in `.agent-pm/decisions/`, vorgeschlagen als Pull Request. Sie gelten, sobald er zusammengeführt ist.
+
+Im Terminal: `agent-pm agenda` und `agent-pm why "Export gestrichen"`.
 
 ## Welche Tracker anlegen können
 

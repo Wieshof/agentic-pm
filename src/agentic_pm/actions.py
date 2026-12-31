@@ -32,7 +32,14 @@ from agentic_pm.adapters.base import (
     TaskStatus,
     TrackerAdapter,
 )
-from agentic_pm.approvals import DEFAULT_TTL, ApprovalRequest, PlanApproval, Signer, snapshot
+from agentic_pm.approvals import (
+    DEFAULT_TTL,
+    ActionApproval,
+    ApprovalRequest,
+    PlanApproval,
+    Signer,
+    snapshot,
+)
 from agentic_pm.audit import (
     RiskTier,
     audit_meta_in,
@@ -300,6 +307,127 @@ class Guard:
         updated = await self.adapter.update_fields(req.ref, req.patch, meta)
         return Outcome(applied=True, tier=tier, status="applied", task=updated)
 
+    async def _created_for(self, project: str, request_id: str) -> dict[str, Task]:
+        """Items already created for an approval, by item key (read from their footers)."""
+        assert self.signer is not None
+        found: dict[str, Task] = {}
+        for task in await self.adapter.list_tasks(project, include_closed=True):
+            # The footer is in the description (GitHub) or in the first note (spreadsheets).
+            for text in [task.description, *(c.body for c in task.comments)]:
+                m = audit_meta_in(text, self.signer.key)
+                if m is not None and m.request_id == request_id and m.item_key:
+                    found[m.item_key] = task
+                    break
+        return found
+
+    # ----------------------------------------------------------- action items
+
+    async def propose_action(
+        self, title: str, owner: str, meta: AuditMeta, *, due: date | None, about: str | None
+    ) -> Outcome:
+        """Ask `owner` to take on an action item from meeting notes. Nothing is written:
+        the task exists once they say yes, and it can only ever be theirs."""
+        self._require_writes()
+        if not records.can_create(self.adapter):
+            raise CreateNotSupportedError("this tracker can't create items through agent-pm yet")
+        if self.signer is None:
+            raise RuntimeError("approvals need AGENT_PM_SIGNING_KEY")
+        if owner not in self.cfg.people or not self.cfg.belongs(owner, meta.source):
+            raise ValueError(f"{owner} isn't part of this project")
+        exp = self.signer.now() + self.ttl
+        request = ActionApproval(
+            title=" ".join(inert(title).split())[:200],
+            due=due,
+            source=meta.source,
+            about=about,
+            reason=meta.reason,
+            actor=meta.actor,
+            channel=meta.channel,
+            approver=owner,
+            exp=exp,
+        )
+        lang = self.cfg.language_of(owner)
+        t = i18n.texts("meeting", lang)
+        await self.notifier.notify(
+            owner,
+            t["action_subject"].format(title=request.title),
+            t["action_body"].format(
+                name=self.cfg.display_name(owner),
+                actor=self._actor_name(meta.actor),
+                title=request.title,
+                due=i18n.friendly_date(due, lang) if due else t["no_due"],
+                url=self.approval_url(self.signer.sign(request)),
+                expires=self._expires(exp),
+            ),
+        )
+        return Outcome(applied=False, tier=RiskTier.MEDIUM, status="pending", waiting_for=[owner])
+
+    async def decide_action(self, token: str, approve: bool) -> Outcome:
+        """The owner's answer: create the task for them, or tell whoever asked."""
+        if self.signer is None:
+            raise RuntimeError("approvals need AGENT_PM_SIGNING_KEY")
+        req = self.signer.verify_action(token)
+        self._require_writes()
+
+        def outcome(status: str, task: Task | None = None) -> Outcome:
+            return Outcome(
+                applied=status == "action_created",
+                tier=RiskTier.MEDIUM,
+                status=status,
+                task=task,
+                created=[task.ref] if task and status == "action_created" else [],
+            )
+
+        owner, source = req.approver, req.source
+        gone = source is not None and self.cfg.source_of(source) is None
+        if gone or owner not in self.cfg.people or not self.cfg.belongs(owner, source):
+            return outcome("stale")
+        project = source or self.cfg.project.repo or ""
+        existing = await self._created_for(project, req.request_id)
+        if existing:
+            return outcome("already_applied", next(iter(existing.values())))
+        if not approve:
+            if req.actor in self.cfg.people and req.actor != owner:
+                t = i18n.texts("meeting", self.cfg.language_of(req.actor))
+                await self.notifier.notify(
+                    req.actor,
+                    t["declined_subject"].format(title=req.title),
+                    t["declined_body"].format(
+                        name=self.cfg.display_name(req.actor),
+                        owner=self.cfg.display_name(owner),
+                        title=req.title,
+                    ),
+                )
+            return outcome("action_declined")
+        lang = self.cfg.ticket_language_of(source)
+        t = i18n.texts("meeting", lang)
+        description = t["task_origin"].format(name=self._actor_name(req.actor))
+        if req.about:
+            description += "\n\n" + t["task_about"].format(task=req.about)
+        # Not `create()`: that needs a lead. A person taking on work for themselves is
+        # the one other way to a new work item, so the assignee is always the approver.
+        task = await records.create_record(
+            self.adapter,
+            project,
+            NewTask(
+                title=req.title,
+                description=description,
+                assignees=[self.cfg.people[owner].login(owner, source)],
+                due=req.due,
+            ),
+            AuditMeta(
+                actor=req.actor,
+                channel=req.channel,
+                reason=req.reason,
+                approved_by=owner,
+                request_id=req.request_id,
+                item_key="action",
+                source=source,
+            ),
+            cfg=self.cfg,
+        )
+        return outcome("action_created", task)
+
     # ------------------------------------------------------------ plan drafts
 
     def _expires(self, exp: int) -> str:
@@ -529,14 +657,7 @@ class Guard:
             request_id=req.request_id,
             source=source,
         )
-        done: dict[str, Task] = {}
-        for task in await self.adapter.list_tasks(project, include_closed=True):
-            # The footer is in the description (GitHub) or in the first note (spreadsheets).
-            for text in [task.description, *(c.body for c in task.comments)]:
-                m = audit_meta_in(text, self.signer.key)
-                if m is not None and m.request_id == req.request_id and m.item_key:
-                    done[m.item_key] = task
-                    break
+        done = await self._created_for(project, req.request_id)
         milestones: dict[str, str] = {}
         for ms in plan.milestones:
             milestones[ms.key] = await self.milestone(

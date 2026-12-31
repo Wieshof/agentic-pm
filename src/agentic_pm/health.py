@@ -16,6 +16,7 @@ report ends with the decisions needed. No person is named or counted anywhere
 
 from __future__ import annotations
 
+import contextlib
 from datetime import date, timedelta
 from typing import TYPE_CHECKING, Literal
 
@@ -30,8 +31,8 @@ from agentic_pm.adapters.base import (
     TaskStatus,
     TrackerAdapter,
 )
-from agentic_pm.audit import audit_meta_in
 from agentic_pm.baselines import Baseline, Slip, slippage
+from agentic_pm.changes import declined as was_declined
 from agentic_pm.knowledge import HOWTO_MARKERS
 from agentic_pm.raid import HIGH_SCORE, RaidItem
 
@@ -148,15 +149,14 @@ async def gather(
             full = await adapter.get_task(t.ref)
         except TaskNotFoundError:
             continue
-        if any(
-            "🙅" in c.body and audit_meta_in(c.body, signing_key) is not None for c in full.comments
-        ):
+        if was_declined(full, signing_key):
             declined.add(str(t.ref))
-    pending_plans = [
-        t
-        for t in everything
-        if records.record_type(t, cfg) is RecordType.PLAN_DRAFT and t.status not in CLOSED_STATUSES
-    ]
+    pending_plans = []
+    for t in everything:
+        if records.record_type(t, cfg) is RecordType.PLAN_DRAFT and t.status not in CLOSED_STATUSES:
+            with contextlib.suppress(TaskNotFoundError):
+                if not was_declined(await adapter.get_task(t.ref), signing_key):
+                    pending_plans.append(t)
     return Inputs(
         finished=finished,
         howtos=howtos,

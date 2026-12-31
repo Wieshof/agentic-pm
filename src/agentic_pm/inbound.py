@@ -7,10 +7,14 @@
 | solution                           | how-to section on the ticket, in ticket_language    |
 | status / question / no LLM         | the note is added to the ticket as-is               |
 | scope_change                       | change request with impact for the leads (#50)      |
+| decision                           | the note, plus an entry in the decision log (#51)   |
 | other (thanks, greetings)          | nothing is written                                  |
 
 A message starting with `/plan` (or an email subject `Plan: …`) is a goal: it
 becomes a plan draft for the leads (WBS generator, #48), whatever task it names.
+Decisions and meetings (#51, agentic_pm.commands): `/decision …` records one,
+`/notes …` turns meeting notes into decisions and action items, `/agenda` drafts the
+next agenda, and `/why …` (or "Why did we …?") looks up what was decided.
 
 Every write is a low-risk comment with the audit footer. Messages from
 senders who are not in team.yaml are never acted on.
@@ -35,7 +39,7 @@ import contextlib
 from collections.abc import Callable
 from datetime import date
 
-from agentic_pm import i18n
+from agentic_pm import decisions, i18n, meetings, records
 from agentic_pm.actions import Guard
 from agentic_pm.adapters.base import (
     AuditMeta,
@@ -53,6 +57,7 @@ from agentic_pm.audit import RiskTier, audit_meta_in
 from agentic_pm.changes import propose_change
 from agentic_pm.changes import summary as change_summary
 from agentic_pm.chat import tags
+from agentic_pm.commands import asks_why, command_of
 from agentic_pm.config.team import TeamConfig
 from agentic_pm.email_routing import InboundMessage
 from agentic_pm.engine.triangulation import conflict, detect_claim
@@ -113,6 +118,10 @@ class Router:
         handle = msg.handle
         if (goal := goal_of(msg.subject, msg.text)) is not None:
             return await self.plan(msg, handle, goal)
+        if (command := command_of(msg.subject, msg.text)) is not None:
+            return await self.command(msg, handle, *command)
+        if asks_why(msg.text) and await self.why(msg, handle, msg.text, only_if_found=True):
+            return "why_answered"
         unknown = "ack_unknown_task" if msg.channel is Channel.EMAIL else "chat_unknown_task"
         if msg.ref is None or not self.cfg.belongs(handle, msg.ref.source):
             # A source the person isn't part of reads exactly like an unknown task,
@@ -201,6 +210,9 @@ class Router:
             names = ", ".join(self.cfg.display_name(lead) for lead in leads)
             await self._reply(handle, msg, msg.ref, "ack_scope", leads=names)
             return "scope_flagged"
+        if ok and analysis is not None and analysis.kind == "decision":
+            with contextlib.suppress(ReadOnlyAdapterError):  # the note is on the ticket anyway
+                return await self.decide(msg, handle, msg.text, task)
         await self._reply(handle, msg, msg.ref, "ack_note", id=task.ref.id, url=url)
         checked = await self.triangulate(msg, task, handle)
         return f"note+{checked}" if checked else "note"
@@ -243,6 +255,141 @@ class Router:
             impact=change_summary(impact, task, self.cfg.language_of(handle)),
         )
         return "change_requested"
+
+    # ------------------------------------------------ decisions & meetings (#51)
+
+    async def command(self, msg: InboundMessage, handle: str, name: str, rest: str) -> str:
+        t = i18n.texts("meeting", self.cfg.language_of(handle))
+        who = self.cfg.display_name(handle)
+        if name == "agenda":
+            key = self.guard.signer.key if self.guard.signer else None
+            text = await meetings.build_agenda(
+                self.cfg, self.adapter, handle, self.today(), signing_key=key
+            )
+            await self._say(handle, msg, None, text)
+            return "agenda_sent"
+        if not rest:
+            await self._say(handle, msg, None, t[f"usage_{name}"].format(name=who))
+            return "command_empty"
+        if name == "why":
+            await self.why(msg, handle, rest)
+            return "why_answered"
+        task: Task | None = None
+        if msg.ref is not None:
+            try:
+                if not self.cfg.belongs(handle, msg.ref.source):
+                    raise TaskNotFoundError(msg.ref.label)
+                task = await self.adapter.get_task(msg.ref)
+            except TaskNotFoundError:
+                email = msg.channel is Channel.EMAIL
+                unknown = "ack_unknown_task" if email else "chat_unknown_task"
+                await self._reply(handle, msg, None, unknown)
+                return "asked_for_task"
+        elif self.cfg.multi and self._source(msg, handle) is None:
+            await self._say(handle, msg, None, t["which_source"].format(name=who))
+            return "which_source"
+        try:
+            if name == "decision":
+                return await self.decide(msg, handle, rest, task)
+            return await self.notes(msg, handle, rest, task)
+        except ReadOnlyAdapterError:
+            await self._say(handle, msg, None, t["no_writes"].format(name=who))
+            return "writes_disabled"
+
+    def _source(self, msg: InboundMessage, handle: str) -> str | None:
+        """The source a message without a task belongs to: the person's only one."""
+        if msg.ref is not None:
+            return msg.ref.source
+        mine = [k for k in self.cfg.sources if self.cfg.belongs(handle, k)]
+        return mine[0] if len(mine) == 1 else None
+
+    async def _record(
+        self,
+        msg: InboundMessage,
+        handle: str,
+        new: list[decisions.NewDecision],
+        task: Task | None,
+        reason: str,
+    ) -> list[str]:
+        source = self._source(msg, handle)
+        channel = channel_label(msg.channel.value, self.cfg.ticket_language_of(source))
+        return await decisions.record(
+            self.guard,
+            source or self.cfg.project.repo or "",
+            new,
+            AuditMeta(actor=handle, channel=msg.channel, reason=reason, source=source),
+            author=self.cfg.display_name(handle),
+            channel=channel,
+            today=self.today(),
+            about=task,
+        )
+
+    async def decide(self, msg: InboundMessage, handle: str, text: str, task: Task | None) -> str:
+        """Write one decision down, in the person's own words."""
+        new = [decisions.NewDecision(text=text)]
+        where = await self._record(msg, handle, new, task, f"decision from {msg.channel.value}")
+        t = i18n.texts("meeting", self.cfg.language_of(handle))
+        reply = t["ack_decision"].format(name=self.cfg.display_name(handle), where=where[0])
+        await self._say(handle, msg, task.ref if task else None, reply)
+        return "decision_recorded"
+
+    async def why(
+        self, msg: InboundMessage, handle: str, question: str, *, only_if_found: bool = False
+    ) -> bool:
+        """Answer from the decision log. False if nothing fits and nothing was said."""
+        log = await decisions.load(self.cfg, self.adapter, handle)
+        found = decisions.search(question, log)
+        if not found and only_if_found:
+            return False
+        lang = self.cfg.language_of(handle)
+        text = decisions.answer(found, lang) or i18n.text(
+            "decision", lang, "none_found", name=self.cfg.display_name(handle)
+        )
+        await self._say(handle, msg, msg.ref, text)
+        return True
+
+    async def notes(self, msg: InboundMessage, handle: str, text: str, task: Task | None) -> str:
+        """Meeting notes: decisions are recorded, each action item goes to its owner to
+        confirm. What had no clear owner comes back to whoever sent the notes."""
+        name = self.cfg.display_name(handle)
+        t = i18n.texts("meeting", self.cfg.language_of(handle))
+        if len(text) > meetings.MAX_NOTES:
+            await self._say(handle, msg, None, t["too_long"].format(name=name))
+            return "notes_too_long"
+        if not self.adapter.capabilities.writes or not records.can_create(self.adapter):
+            raise ReadOnlyAdapterError("this tracker can't take new items")
+        source = self._source(msg, handle)
+        found, _ = await meetings.read_notes(
+            self.provider,
+            text,
+            team=meetings.team_of(self.cfg, source),
+            sender=handle,
+            ticket_language=self.cfg.ticket_language_of(source),
+            today=self.today(),
+        )
+        if found.empty:
+            await self._say(handle, msg, None, t["nothing_found"].format(name=name))
+            return "notes_empty"
+        reason = f"meeting notes from {msg.channel.value}"
+        lines = [t["notes_done"].format(name=name)]
+        if found.decisions:
+            where = await self._record(msg, handle, found.decisions, task, reason)
+            lines += ["", t["recorded"], *(f"  • {w}" for w in where)]
+        meta = AuditMeta(actor=handle, channel=msg.channel, reason=reason, source=source)
+        asked, unowned = [], []
+        for a in found.actions:
+            if a.owner is None or self.guard.signer is None:
+                unowned.append(a.title)
+                continue
+            about = task.ref.label if task else None
+            await self.guard.propose_action(a.title, a.owner, meta, due=a.due, about=about)
+            asked.append(f"{self.cfg.display_name(a.owner)}: {a.title}")
+        if asked:
+            lines += ["", t["asked"], *(f"  • {x}" for x in asked)]
+        if unowned:
+            lines += ["", t["unowned"], *(f"  • {x}" for x in unowned)]
+        await self._say(handle, msg, task.ref if task else None, "\n".join(lines))
+        return "notes_filed"
 
     async def plan(self, msg: InboundMessage, handle: str, goal: str) -> str:
         """`/plan <goal>`: draft a plan for the leads to approve (WBS generator, #48).

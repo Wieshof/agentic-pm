@@ -15,6 +15,7 @@ Warum zuerst Matrix und Signal und nicht WhatsApp, steht in [ADR-0005](../adr/00
 | Eine Sprachnachricht | Wird lokal transkribiert und dann wie Text behandelt. Die Notiz im Ticket ist mit „(Sprachnachricht)“ markiert. |
 | „Freitag“ auf „Bis wann soll es fertig sein?“ | Der Agent fragt zurück: „Soll ich den Termin von #12 auf Fr., 20.11.2026 setzen?“ |
 | „ja“ auf diese Frage | Die Änderung wird gemacht, wenn die Aufgabe Dir gehört. Sonst bekommt die zuständige Person eine normale Freigabeanfrage. |
+| `/entscheidung …`, `/notizen …`, `/tagesordnung`, `/warum …` | Siehe [Entscheidungen und Besprechungen](records.md#entscheidungen-und-besprechungen) |
 | „#12 ist erledigt“, während #12 noch offen ist | Siehe [Triangulation](#triangulation-wenn-es-nicht-zusammenpasst) unten |
 
 Nachrichten von Personen, die nicht in `team.yaml` stehen, werden ignoriert. Eine Matrix-Einladung von Unbekannten nimmt der Agent nie an, und er tritt nur Direktchats bei, nie Gruppenräumen. So liest dort niemand sonst Details zu Aufgaben mit.

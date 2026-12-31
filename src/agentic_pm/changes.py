@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING
 from agentic_pm import i18n
 from agentic_pm.adapters._text import format_hours
 from agentic_pm.adapters.base import AuditMeta, RecordType, Task
+from agentic_pm.audit import audit_meta_in
 from agentic_pm.engine.capacity import working_days
 from agentic_pm.engine.dependencies import DependencyGraph
 from agentic_pm.knowledge import inert
@@ -146,6 +147,14 @@ def _effort(impact: Impact, lang: str) -> str:
     return i18n.texts("change", lang)["effort"].format(
         hours=format_hours(impact.effort_hours),
         items=i18n.plural(lang, "work_items", impact.items),
+    )
+
+
+def declined(task: Task, signing_key: str | bytes | None = None) -> bool:
+    """Did a lead say no to this change request or plan draft? Only the agent's own
+    signed note counts. `task` must come with its comments (`get_task`)."""
+    return any(
+        "🙅" in c.body and audit_meta_in(c.body, signing_key) is not None for c in task.comments
     )
 
 

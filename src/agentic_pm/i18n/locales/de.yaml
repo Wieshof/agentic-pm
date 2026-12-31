@@ -41,6 +41,14 @@ lexicon:
   status_closed: ["abgebrochen", "verworfen"]
   urgent_labels: ["blockierend", "blocker", "kritisch", "dringend", "eilt", "priorität:hoch", "prio:hoch", "sicherheit", "störung"]
   extra_months: {"jänner": 1, "jän": 1}   # Austrian
+  cmd_decision: ["entscheidung"]
+  cmd_notes: ["notizen", "protokoll", "besprechungsnotizen"]
+  cmd_agenda: ["tagesordnung"]
+  cmd_why: ["warum", "wieso", "weshalb"]
+  why_did_we: ["warum haben wir", "wieso haben wir", "weshalb haben wir"]
+  decision_lines: ["entscheidung", "entschieden", "beschluss", "beschlossen"]
+  action_lines: ["aufgabe", "maßnahme"]
+  decision_noise: ["warum", "wieso", "weshalb", "haben", "entschieden", "entscheidung", "entscheidungen", "beschlossen", "nicht"]
 
 texts:
   messages:
@@ -400,6 +408,58 @@ texts:
     created: '✅ Freigegeben von {name}. Angelegt:'
     declined: 🙅 {name} hat sich gegen diese Änderung entschieden. Es wurde nichts angelegt.
     unreadable: '⚠️ Den Plan in diesem Änderungsantrag konnte ich nicht lesen ({problem}), deshalb wurde nichts angelegt. Bitte korrigier den agent-pm-plan-Block; ich frage neu, sobald er lesbar ist.'
+  decision:
+    title: Entscheidung
+    why: Warum
+    recorded: '_Festgehalten nach dem, was {name} per {channel} geschickt hat. Stimmt etwas nicht? Einfach bearbeiten. Gilt nicht mehr? Schließen._'
+    noted_on_task: '🧭 Entscheidung festgehalten: {where}'
+    pr_body: 'Neue Einträge für das Entscheidungsprotokoll. Sie gelten, sobald das hier zusammengeführt ist; bitte vorher kurz den Wortlaut prüfen.'
+    no_date: ohne Datum
+    closed: gilt nicht mehr (geschlossen)
+    none_found: 'Dazu habe ich keine festgehaltene Entscheidung gefunden, {name}, und raten möchte ich nicht. Falls Du sie kennst, halt sie mit /entscheidung fest, dann ist sie beim nächsten Mal da.'
+  meeting:
+    agenda_title: '📋 Agenda-Entwurf, {date}'
+    to_decide: 🧭 Zu entscheiden
+    to_discuss: ⚠️ Risiken und Probleme zum Besprechen
+    decided_lately: ✅ In den letzten zwei Wochen entschieden
+    more: '… und {n} weitere'
+    agenda_empty: Nichts wartet auf eine Entscheidung, und kein Risiko braucht einen Blick. Vielleicht braucht Ihr das Treffen gar nicht? 😊
+    agenda_bye: 'Das ist nur ein Entwurf, ändere gern alles. Schick mir danach Deine Notizen mit /notizen, dann lege ich Entscheidungen und Aufgaben ab.'
+    usage_decision: 'Hallo {name}, schreib bitte dazu, was entschieden wurde, zum Beispiel: /entscheidung Wir liefern ohne Export aus, die Buchhaltung braucht ihn erst im März.'
+    usage_notes: 'Hallo {name}, schreib Deine Besprechungsnotizen bitte direkt hinter /notizen, in dieselbe Nachricht.'
+    usage_why: 'Hallo {name}, was möchtest Du wissen? Zum Beispiel: /warum haben wir den Export gestrichen'
+    which_source: 'Hallo {name}, zu welchem Projekt gehört das? Schreib es bitte noch einmal als Antwort auf eine meiner Nachrichten zu diesem Projekt.'
+    no_writes: 'Sorry {name}, hier kann ich nichts im Tracker anlegen, deshalb habe ich das nicht gespeichert.'
+    too_long: 'Hallo {name}, diese Notizen sind zu lang, um sie auf einmal zu lesen, deshalb habe ich nichts abgelegt. Magst Du sie in zwei oder drei Teilen schicken?'
+    nothing_found: 'Danke, {name}! Darin habe ich keine Entscheidung und keine Aufgabe gefunden, deshalb habe ich nichts abgelegt. Zeilen wie „Entscheidung: …“ oder „Aufgabe: Sam: … bis Freitag“ klappen immer.'
+    ack_decision: 'Danke, {name}! Ich habe das als Entscheidung festgehalten: {where}'
+    notes_done: 'Danke für die Notizen, {name}! Das habe ich daraus gemacht:'
+    recorded: '🧭 Entscheidungen festgehalten:'
+    asked: '🙋 Um Bestätigung gebeten (nach einem Ja wird jeweils eine Aufgabe daraus):'
+    unowned: '❓ Hier ist nicht klar, wer es macht, deshalb habe ich niemanden gefragt. Wer übernimmt?'
+    no_due: kein Termin
+    action_subject: '🙋 Ist das Deins? {title}'
+    action_body: 'Hallo {name},
+
+
+      {actor} hat mir Besprechungsnotizen geschickt, und bei dieser Aufgabe steht Dein Name:
+
+
+      {title}
+
+      ({due})
+
+
+      Wenn das stimmt, bestätige es hier, dann lege ich die Aufgabe für Dich an:
+
+      {url}
+
+
+      Nicht Deins, oder nicht so? Lehn es dort ab, dann sage ich {actor} Bescheid. Bis Du entscheidest, wird nichts angelegt. Der Link gilt bis {expires}.'
+    declined_subject: '↩️ Nicht übernommen: {title}'
+    declined_body: 'Hallo {name}, {owner} hat diese Aufgabe aus Deinen Notizen nicht übernommen, es gibt also kein Ticket dafür: {title}. Vielleicht sprecht Ihr kurz ab, wer es machen könnte?'
+    task_origin: '_Aufgabe aus Besprechungsnotizen von {name}, von der zuständigen Person bestätigt._'
+    task_about: 'Sie kam im Zusammenhang mit {task} auf.'
   wbs:
     default_goal: Neues Projekt
     q_scope: Was gehört dazu, und was ausdrücklich nicht?
@@ -427,6 +487,9 @@ texts:
     which_source: 'Hallo {name}, in welches Projekt gehört dieser Plan? Schreib ihn bitte noch einmal als Antwort auf eine meiner Nachrichten zu diesem Projekt.'
     no_writes: 'Sorry {name}, hier kann ich nichts im Tracker anlegen, deshalb konnte ich den Plan nicht entwerfen.'
   web:
+    action_intro: '{actor} hat in einer Besprechung diese Aufgabe für Dich notiert. Wenn Du sie freigibst, lege ich sie als Deine Aufgabe an.'
+    action_created: Das ist jetzt Deins, danke {name}! Ich habe die Aufgabe angelegt. 🎉
+    action_declined: Alles klar, es wurde keine Aufgabe angelegt. Danke fürs Bescheidgeben, {name}!
     plan_intro: '{actor} hat in {task} einen Plan entworfen. Mit der Freigabe wird alles unten angelegt.'
     plan_changed_note: 'Achtung: Der Entwurf hat sich geändert, nachdem dieser Link verschickt wurde. Eine Freigabe schickt jetzt eine neue Anfrage für diese Fassung, statt etwas anzulegen.'
     changed: Der Entwurf wurde bearbeitet, nachdem dieser Link verschickt wurde, deshalb wurde nichts angelegt. Ich habe eine neue Anfrage für die aktuelle Fassung verschickt. 👍

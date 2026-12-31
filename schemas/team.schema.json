@@ -102,7 +102,7 @@
             }
           ],
           "default": null,
-          "description": "Monthly check against baseline (arrives with issue #54)",
+          "description": "Monthly health check for leads: schedule, scope, risks, how-tos",
           "title": "Monthly Health Check"
         },
         "inbox_poll_minutes": {
@@ -625,6 +625,24 @@
           },
           "title": "Agent Accounts",
           "type": "array"
+        },
+        "record_labels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Labels that mark PM records (ADR-0003), if your team already uses other ones, e.g. {risk: 'kind/risk'}. Default: type:risk, type:decision, type:change-request, \u2026",
+          "title": "Record Labels",
+          "type": "object"
+        },
+        "decision_log": {
+          "default": "tracker",
+          "description": "Where decisions are kept (ADR-0003): 'tracker' = `type:decision` items, 'repo' = Markdown files in .agent-pm/decisions/, each proposed as a pull request",
+          "enum": [
+            "tracker",
+            "repo"
+          ],
+          "title": "Decision Log",
+          "type": "string"
         }
       },
       "required": [

@@ -62,3 +62,15 @@
   kind: other
   task: Release notes
   message: Thanks for the reminder!
+
+- id: decision-en
+  ticket_language: en
+  kind: decision
+  task: Payment provider
+  message: We agreed in today's call to go with the second provider because of the lower fees.
+
+- id: decision-de
+  ticket_language: en
+  kind: decision
+  task: Rechnungsliste
+  message: Wir haben heute beschlossen, dass die Rechnungsliste erst einmal ohne Export ausgeliefert wird.

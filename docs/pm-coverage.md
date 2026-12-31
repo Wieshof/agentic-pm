@@ -18,7 +18,7 @@ How agentic-pm maps to the full project-manager role: responsibilities, daily/we
 | Risk register, communication & quality plans | 🗓️ | [#49](https://github.com/Wieshof/agentic-pm/issues/49), [#61](https://github.com/Wieshof/agentic-pm/issues/61), [#55](https://github.com/Wieshof/agentic-pm/issues/55) |
 | Budget estimates, resource plan | 🗓️ | [#58](https://github.com/Wieshof/agentic-pm/issues/58), [#46](https://github.com/Wieshof/agentic-pm/issues/46) |
 | Feasibility study, business case | 🤝 | drafts only |
-| Governance, decision framework, escalation paths | 🗓️ | permission tiers ✅; [#11](https://github.com/Wieshof/agentic-pm/issues/11), [#51](https://github.com/Wieshof/agentic-pm/issues/51) |
+| Governance, decision framework, escalation paths | 🗓️ | permission tiers ✅; [#11](https://github.com/Wieshof/agentic-pm/issues/11), decision log ✅ [#51](https://github.com/Wieshof/agentic-pm/issues/51) |
 
 ### Execution & leadership
 
@@ -38,7 +38,7 @@ How agentic-pm maps to the full project-manager role: responsibilities, daily/we
 | Tailored updates per person and channel | ✅ | email briefs (EN/DE); [#12](https://github.com/Wieshof/agentic-pm/issues/12), [#13](https://github.com/Wieshof/agentic-pm/issues/13), [#16](https://github.com/Wieshof/agentic-pm/issues/16) |
 | Status reports, executive briefings, forecasts | 🗓️ | [#45](https://github.com/Wieshof/agentic-pm/issues/45), [#54](https://github.com/Wieshof/agentic-pm/issues/54) |
 | Stakeholder map & engagement plan | 🗓️ | [#61](https://github.com/Wieshof/agentic-pm/issues/61) |
-| Workshops, steering meetings: agendas, minutes, decisions | 🗓️ | [#51](https://github.com/Wieshof/agentic-pm/issues/51) |
+| Workshops, steering meetings: agendas, minutes, decisions | ✅ | [built](records.md#decisions-and-meetings), [#51](https://github.com/Wieshof/agentic-pm/issues/51) |
 | Primary point of contact for questions | 🗓️ | [#9](https://github.com/Wieshof/agentic-pm/issues/9), [#12](https://github.com/Wieshof/agentic-pm/issues/12), [#13](https://github.com/Wieshof/agentic-pm/issues/13) |
 
 ### Risk, issue & change management
@@ -89,7 +89,7 @@ A PM's rituals become **scheduled triggers** in `team.yaml` ([#45](https://githu
 | Morning triage: red flags, overdue, blockers | ✅ | morning brief; trigger [#45](https://github.com/Wieshof/agentic-pm/issues/45) |
 | Scan RAID log for new or escalating items | 🗓️ | [#49](https://github.com/Wieshof/agentic-pm/issues/49), [#45](https://github.com/Wieshof/agentic-pm/issues/45) |
 | Follow up on critical-path tasks | 🗓️ | [#14](https://github.com/Wieshof/agentic-pm/issues/14), [#52](https://github.com/Wieshof/agentic-pm/issues/52) |
-| Document decisions and action items in real time | 🗓️ | [#51](https://github.com/Wieshof/agentic-pm/issues/51), [#10](https://github.com/Wieshof/agentic-pm/issues/10) |
+| Document decisions and action items in real time | ✅ | [built](records.md#decisions-and-meetings), [#51](https://github.com/Wieshof/agentic-pm/issues/51), [#10](https://github.com/Wieshof/agentic-pm/issues/10) |
 | End of day: update RAID, log new risks and changes | 🗓️ | [#45](https://github.com/Wieshof/agentic-pm/issues/45), [#49](https://github.com/Wieshof/agentic-pm/issues/49), [#50](https://github.com/Wieshof/agentic-pm/issues/50) |
 | Review overnight messages, clear inbox | 🤝 | the agent answers routine questions itself [#9](https://github.com/Wieshof/agentic-pm/issues/9) |
 

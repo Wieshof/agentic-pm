@@ -14,6 +14,8 @@ Giving an AI write access to project repositories and direct communication chann
 
 A confirmation only counts when it comes from the owner, and a lead's approval only through a signed approval link. Nobody can approve a change by simply claiming to be the owner or a lead.
 
+Action items from meeting notes work the same way: only the person named can confirm one, and it can only become their own task.
+
 Tiers can be configured per project in `.agent-pm/policy.yaml` (planned).
 
 ## Consent & privacy

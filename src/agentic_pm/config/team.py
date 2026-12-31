@@ -266,6 +266,12 @@ class Project(_Strict):
         "…",
     )
 
+    decision_log: Literal["tracker", "repo"] = Field(
+        default="tracker",
+        description="Where decisions are kept (ADR-0003): 'tracker' = `type:decision` items, "
+        "'repo' = Markdown files in .agent-pm/decisions/, each proposed as a pull request",
+    )
+
     @model_validator(mode="after")
     def _record_labels(self) -> Self:
         from agentic_pm.adapters.base import RecordType

@@ -461,6 +461,42 @@ async def _health(args: argparse.Namespace) -> int:
     return 0
 
 
+async def _agenda(args: argparse.Namespace) -> int:
+    from agentic_pm import meetings
+    from agentic_pm.runtime import build_runtime
+
+    cfg, today = _load(args)
+    leads = cfg.all_leads()
+    person = args.person or (leads[0] if leads else "")
+    if person not in cfg.people:
+        print(f"✗ unknown person: {person}", file=sys.stderr)
+        return 2
+    adapter = _adapter(cfg, args, today)
+    signer = build_runtime(cfg, adapter, dry_run=True, use_llm=False).guard.signer
+    key = signer.key if signer else None
+    print(await meetings.build_agenda(cfg, adapter, person, today, signing_key=key))
+    return 0
+
+
+async def _why(args: argparse.Namespace) -> int:
+    from agentic_pm import decisions, i18n
+
+    cfg, today = _load(args)
+    leads = cfg.all_leads()
+    person = args.person or (leads[0] if leads else "")
+    if person not in cfg.people:
+        print(f"✗ unknown person: {person}", file=sys.stderr)
+        return 2
+    log = await decisions.load(cfg, _adapter(cfg, args, today), person)
+    found = decisions.search(" ".join(args.question), log)
+    lang = cfg.language_of(person)
+    if not found:
+        print(i18n.text("decision", lang, "none_found", name=cfg.display_name(person)))
+        return 1
+    print(decisions.answer(found, lang))
+    return 0
+
+
 def _eval(args: argparse.Namespace) -> int:
     if args.suite == "wbs":
         from agentic_pm.evals.wbs import run as run_wbs
@@ -546,6 +582,13 @@ def main(argv: list[str] | None = None) -> int:
     hc = sub.add_parser("health", help="show the monthly health check for a lead")
     common(hc)
     hc.add_argument("--person", help="lead handle (default: the first lead)")
+    ag = sub.add_parser("agenda", help="draft a meeting agenda from what's open")
+    common(ag)
+    ag.add_argument("--person", help="team handle it's for (default: the first lead)")
+    wy = sub.add_parser("why", help="look up a recorded decision")
+    common(wy)
+    wy.add_argument("question", nargs="+", help="e.g. why did we drop the export")
+    wy.add_argument("--person", help="team handle asking (default: the first lead)")
     e = sub.add_parser("eval", help="evaluate the brief summary against a local model")
     e.add_argument("--model", required=True)
     e.add_argument("--suite", choices=["brief", "knowledge", "wbs"], default="brief")
@@ -580,6 +623,10 @@ def main(argv: list[str] | None = None) -> int:
         return asyncio.run(_baseline(args))
     if args.cmd == "health":
         return asyncio.run(_health(args))
+    if args.cmd == "agenda":
+        return asyncio.run(_agenda(args))
+    if args.cmd == "why":
+        return asyncio.run(_why(args))
     if args.cmd == "eval":
         return _eval(args)
     return 2

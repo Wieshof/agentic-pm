@@ -16,6 +16,7 @@ import hmac
 import json
 import os
 import time
+from datetime import date
 from typing import Any, Literal
 
 from pydantic import BaseModel, ValidationError
@@ -74,6 +75,37 @@ class PlanApproval(BaseModel):
         return hashlib.sha256(raw.encode()).hexdigest()[:12]
 
 
+class ActionApproval(BaseModel):
+    """An action item from meeting notes. The link carries all of it: nothing exists in
+    the tracker until the one person who would own it says yes."""
+
+    v: int = 3
+    kind: Literal["action"] = "action"
+    title: str
+    due: date | None = None
+    source: str | None = None
+    about: str | None = None  # label of the task the notes were about
+    reason: str
+    actor: str
+    channel: Channel
+    approver: str  # the owner
+    exp: int
+
+    @property
+    def request_id(self) -> str:
+        raw = json.dumps(
+            ["action", self.source, self.title, str(self.due), self.approver, self.exp]
+        )
+        return hashlib.sha256(raw.encode()).hexdigest()[:12]
+
+
+AnyApproval = ApprovalRequest | PlanApproval | ActionApproval
+_KINDS: dict[str, type[PlanApproval] | type[ActionApproval]] = {
+    "plan": PlanApproval,
+    "action": ActionApproval,
+}
+
+
 def snapshot(task: Task, patch: TaskPatch) -> dict[str, Any]:
     """Current values of exactly the fields the patch wants to change."""
     data = task.model_dump(mode="json")
@@ -120,13 +152,13 @@ class Signer:
     def now(self) -> int:
         return int(self._clock())
 
-    def sign(self, request: ApprovalRequest | PlanApproval) -> str:
+    def sign(self, request: AnyApproval) -> str:
         body = _b64(request.model_dump_json().encode())
         sig = _b64(hmac.new(self._key, body.encode(), hashlib.sha256).digest())
         return f"{body}.{sig}"
 
-    def verify_any(self, token: str) -> ApprovalRequest | PlanApproval:
-        """A field change or a plan draft, whichever this token signs."""
+    def verify_any(self, token: str) -> AnyApproval:
+        """A field change, a plan draft or an action item, whichever this token signs."""
         try:
             body, sig = token.split(".", 1)
         except ValueError:
@@ -136,11 +168,9 @@ class Signer:
             raise InvalidToken("signature mismatch")
         try:
             data = json.loads(_unb64(body))
-            request: ApprovalRequest | PlanApproval = (
-                PlanApproval.model_validate(data)
-                if isinstance(data, dict) and data.get("kind") == "plan"
-                else ApprovalRequest.model_validate(data)
-            )
+            kind = data.get("kind") if isinstance(data, dict) else None
+            model = _KINDS.get(kind, ApprovalRequest) if kind else ApprovalRequest
+            request: AnyApproval = model.model_validate(data)
         except (ValidationError, ValueError) as e:
             raise InvalidToken("unreadable token") from e
         if request.exp < self.now():
@@ -150,11 +180,17 @@ class Signer:
     def verify(self, token: str) -> ApprovalRequest:
         request = self.verify_any(token)
         if not isinstance(request, ApprovalRequest):
-            raise InvalidToken("this link approves a plan draft, not a change")
+            raise InvalidToken("this link approves a plan draft or an action item, not a change")
         return request
 
     def verify_plan(self, token: str) -> PlanApproval:
         request = self.verify_any(token)
         if not isinstance(request, PlanApproval):
-            raise InvalidToken("this link approves a change, not a plan draft")
+            raise InvalidToken("this link approves something else, not a plan draft")
+        return request
+
+    def verify_action(self, token: str) -> ActionApproval:
+        request = self.verify_any(token)
+        if not isinstance(request, ActionApproval):
+            raise InvalidToken("this link approves something else, not an action item")
         return request

@@ -14,6 +14,8 @@ Wer einer KI Schreibzugriff auf Projekt-Repositorys und direkte Kommunikationska
 
 Eine Bestätigung zählt nur, wenn sie von der zuständigen Person selbst kommt, und eine Freigabe der Teamleitung nur über einen signierten Freigabe-Link. Niemand kann eine Änderung freigeben, nur indem er behauptet, zuständig oder Teamleitung zu sein.
 
+Bei Aufgaben aus Besprechungsnotizen ist es genauso: Nur die genannte Person kann sie bestätigen, und es kann nur ihre eigene Aufgabe daraus werden.
+
 Die Stufen sollen pro Projekt in `.agent-pm/policy.yaml` konfigurierbar sein (geplant).
 
 ## Einwilligung & Datenschutz

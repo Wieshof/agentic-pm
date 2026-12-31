@@ -19,8 +19,8 @@ from agentic_pm import i18n
 from agentic_pm.llm.base import ChatMessage, LLMError, LLMProvider
 from agentic_pm.messages import language_name
 
-Kind = Literal["solution", "status", "question", "scope_change", "other"]
-KINDS: tuple[str, ...] = ("solution", "status", "question", "scope_change", "other")
+Kind = Literal["solution", "status", "question", "scope_change", "decision", "other"]
+KINDS: tuple[str, ...] = ("solution", "status", "question", "scope_change", "decision", "other")
 MAX_FIELD = 300
 TICKET_ID = re.compile(r"#([A-Za-z0-9](?:[A-Za-z0-9_-]*[A-Za-z0-9])?)")  # 12, P-7, APP-12
 _WORD = re.compile(r"[^\W\d_]+")  # letters in any script
@@ -73,6 +73,7 @@ def build_messages(
                 "You read one message a team member sent about a task. Classify it as one of: "
                 "solution (explains how something was fixed or done), status (news about "
                 "progress or timing), question, scope_change (asks for new or extra work), "
+                "decision (says that something was decided or agreed, not a proposal), "
                 "other (thanks, greetings or acknowledgements without new information).\n"
                 f"For a solution, fill problem, root_cause, fix and verification in {lang}, "
                 "translating if the message is in another language. Use short phrases. Use only "

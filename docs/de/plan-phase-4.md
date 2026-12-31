@@ -2,7 +2,7 @@
 
 🇬🇧 [English](../plan-phase-4.md) · 🇩🇪 Deutsch
 
-- **Status:** in Arbeit: 4.0a, Grundlage 4.0, PSP-Generator 4.1, RAID-Register 4.2, Änderungssteuerung 4.3, Basispläne 4.4 und Gesundheitscheck 4.5 gebaut
+- **Status:** in Arbeit: 4.0a, Grundlage 4.0, PSP-Generator 4.1, RAID-Register 4.2, Änderungssteuerung 4.3, Basispläne 4.4, Gesundheitscheck 4.5 und Entscheidungen & Besprechungen 4.6 gebaut
 - **Datum:** 17.11.2026
 - **Issues:** #48 #49 #50 #51 #52 #54 #55, #69 (mehrere Tracker, aus #59 ausgegliedert, erledigt) und #70 (#53 zurückgestellt)
 
@@ -127,6 +127,8 @@ Eine Auftraggeberin oder ein Auftraggeber beschreibt ein Ziel per E-Mail, Chat o
 - **Nur auf Team- und Projektebene** ([ADR-0004](../adr/0004-people-data-boundaries.de.md)).
 
 ### 4.6 Entscheidungen & Besprechungen (#51)
+
+> **Status:** gebaut ([Anleitung](records.md#entscheidungen-und-besprechungen)). Die Notizen selbst werden nicht gespeichert, nur die Entscheidungen und Aufgaben daraus.
 
 - Entscheidungen werden aus Threads und Antworten als Einträge `type:decision` oder als Dateien in `.agent-pm/decisions/` (per Pull Request) festgehalten.
 - Agenda-Entwürfe entstehen aus offenen RAID-Einträgen, Änderungsanträgen und anstehenden Entscheidungen.

@@ -36,6 +36,7 @@ from agentic_pm.audit import RiskTier, classify_patch
 from agentic_pm.chat import tags
 from agentic_pm.chat.answers import parse_date, parse_estimate, yes_no
 from agentic_pm.chat.base import ChatEvent, ChatTransport
+from agentic_pm.commands import is_command
 from agentic_pm.config.team import TeamConfig
 from agentic_pm.email_routing import InboundMessage
 from agentic_pm.inbound import Router
@@ -101,11 +102,12 @@ class ChatRouter:
             voice = True
 
         tag = tags.parse(evt.reply_to_text)
-        if tag is not None and tag.field:
+        command = is_command(text)  # "/decision … Friday" is never an answer to a question
+        if tag is not None and tag.field and not command:
             done = await self._confirm(transport, evt, handle, tag, text)
             if done is not None:
                 return done
-        if tag is not None and tag.ask:
+        if tag is not None and tag.ask and not command:
             asked = await self._answer(transport, evt, handle, tag, text)
             if asked is not None:
                 return asked
@@ -116,7 +118,7 @@ class ChatRouter:
             if len(ids) == 1:
                 source, task_id = ids.pop()
                 ref = self._ref(handle, task_id, source)
-            if ref is not None:
+            if ref is not None and not command:
                 short = await self._short_answer(transport, evt, handle, ref, text)
                 if short is not None:
                     return short

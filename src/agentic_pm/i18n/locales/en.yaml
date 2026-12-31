@@ -41,6 +41,15 @@ lexicon:
   status_closed: ["cancelled", "canceled", "dropped", "won't do"]
   urgent_labels: ["blocker", "blocking", "critical", "urgent", "showstopper", "p0", "p1", "priority:high", "priority:critical", "prio:high", "sev1", "sev-1", "severity:critical", "hotfix", "security", "incident"]
   extra_months: {}
+  # Commands (/decision, /notes, /agenda, /why) and marked lines in meeting notes
+  cmd_decision: ["decision"]
+  cmd_notes: ["notes", "meeting notes", "minutes"]
+  cmd_agenda: ["agenda"]
+  cmd_why: ["why"]
+  why_did_we: ["why did we", "why have we", "why are we not"]
+  decision_lines: ["decision", "decided", "agreed"]
+  action_lines: ["action", "action item", "todo", "to do"]
+  decision_noise: ["why", "did", "decide", "decided", "decision", "decisions", "have", "not"]
 
 texts:
   messages:
@@ -400,6 +409,58 @@ texts:
     created: '✅ Approved by {name}. Created:'
     declined: 🙅 {name} decided against this change. Nothing was created.
     unreadable: '⚠️ I couldn''t read the plan in this change request ({problem}), so nothing was created. Please fix the agent-pm-plan block; I''ll ask again when it''s readable.'
+  decision:
+    title: Decision
+    why: Why
+    recorded: '_Written down from what {name} sent via {channel}. Something off? Edit it. No longer true? Close it._'
+    noted_on_task: '🧭 Decision recorded: {where}'
+    pr_body: 'New entries for the decision log. They count once this is merged; please check the wording first.'
+    no_date: no date
+    closed: no longer applies (closed)
+    none_found: 'I couldn''t find a recorded decision about that, {name}, and I don''t want to guess. If you know it, write it down with /decision and it''s there for next time.'
+  meeting:
+    agenda_title: '📋 Agenda draft, {date}'
+    to_decide: 🧭 To decide
+    to_discuss: ⚠️ Risks and issues to talk through
+    decided_lately: ✅ Decided in the last two weeks
+    more: '… and {n} more'
+    agenda_empty: Nothing is waiting for a decision and no risk needs a look. Maybe you don't need this meeting? 😊
+    agenda_bye: 'It''s only a draft: change whatever you like. Afterwards, send me your notes with /notes and I''ll file the decisions and action items.'
+    usage_decision: 'Hi {name}, please add what was decided, like: /decision We ship without the export, finance needs it in March.'
+    usage_notes: 'Hi {name}, please put your meeting notes right after /notes, in the same message.'
+    usage_why: 'Hi {name}, what would you like to know? For example: /why did we drop the export'
+    which_source: 'Hi {name}, which project is this for? Please write it again as a reply to one of my messages about that project.'
+    no_writes: 'Sorry {name}, I can''t create anything in the tracker here, so I haven''t saved this.'
+    too_long: 'Hi {name}, those notes are too long for me to read in one go, so I haven''t filed anything. Could you send them in two or three parts?'
+    nothing_found: 'Thanks, {name}! I couldn''t find a decision or an action item in there, so I haven''t filed anything. Lines like "Decision: …" or "Action: Sam: … by Friday" always work.'
+    ack_decision: 'Thanks, {name}! I''ve written that down as a decision: {where}'
+    notes_done: 'Thanks for the notes, {name}! Here''s what I did with them:'
+    recorded: '🧭 Decisions written down:'
+    asked: '🙋 Asked to confirm (each becomes a task when they say yes):'
+    unowned: '❓ No clear owner, so I haven''t asked anyone. Who takes these?'
+    no_due: no due date
+    action_subject: '🙋 Is this yours? {title}'
+    action_body: 'Hi {name},
+
+
+      {actor} sent me meeting notes, and this action item has your name on it:
+
+
+      {title}
+
+      ({due})
+
+
+      If that''s right, confirm it here and I''ll create the task for you:
+
+      {url}
+
+
+      Not yours, or not like this? Decline it there and I''ll let {actor} know. Until you decide, nothing is created. The link works until {expires}.'
+    declined_subject: '↩️ Not taken on: {title}'
+    declined_body: 'Hi {name}, {owner} didn''t take on this action item from your notes, so there''s no task for it: {title}. Maybe have a quick word about who could do it?'
+    task_origin: '_Action item from meeting notes {name} sent, confirmed by its owner._'
+    task_about: 'It came up in connection with {task}.'
   wbs:
     default_goal: New project
     q_scope: What is in scope, and what is explicitly out of scope?
@@ -427,6 +488,9 @@ texts:
     which_source: 'Hi {name}, which project should this plan go into? Please write it again in a reply to one of my messages about that project.'
     no_writes: 'Sorry {name}, I can''t create anything in the tracker here, so I couldn''t draft the plan.'
   web:
+    action_intro: '{actor} noted this action item for you in a meeting. If you approve, I''ll create it as your task.'
+    action_created: It's yours now, thanks {name}! I've created the task. 🎉
+    action_declined: Got it, no task was created. Thanks for telling me, {name}!
     plan_intro: '{actor} drafted a plan in {task}. Approving creates everything below.'
     plan_changed_note: 'Heads-up: the draft changed after this link was sent. Approving now sends a fresh request for this version instead of creating anything.'
     changed: The draft was edited after this link was sent, so nothing was created. I've sent a fresh request for the current version. 👍

@@ -18,7 +18,7 @@ Wie agentic-pm die komplette Rolle einer Projektleitung abdeckt: Aufgaben, tägl
 | Risikoregister, Kommunikations- & Qualitätsplan | 🗓️ | [#49](https://github.com/Wieshof/agentic-pm/issues/49), [#61](https://github.com/Wieshof/agentic-pm/issues/61), [#55](https://github.com/Wieshof/agentic-pm/issues/55) |
 | Budgetschätzung, Ressourcenplan | 🗓️ | [#58](https://github.com/Wieshof/agentic-pm/issues/58), [#46](https://github.com/Wieshof/agentic-pm/issues/46) |
 | Machbarkeitsstudie, Business Case | 🤝 | nur Entwürfe |
-| Governance, Entscheidungsrahmen, Eskalationswege | 🗓️ | Berechtigungsstufen ✅; [#11](https://github.com/Wieshof/agentic-pm/issues/11), [#51](https://github.com/Wieshof/agentic-pm/issues/51) |
+| Governance, Entscheidungsrahmen, Eskalationswege | 🗓️ | Berechtigungsstufen ✅; [#11](https://github.com/Wieshof/agentic-pm/issues/11), Entscheidungsprotokoll ✅ [#51](https://github.com/Wieshof/agentic-pm/issues/51) |
 
 ### Umsetzung & Führung
 
@@ -38,7 +38,7 @@ Wie agentic-pm die komplette Rolle einer Projektleitung abdeckt: Aufgaben, tägl
 | Angepasste Updates pro Person und Kanal | ✅ | E-Mail-Briefings (DE/EN); [#12](https://github.com/Wieshof/agentic-pm/issues/12), [#13](https://github.com/Wieshof/agentic-pm/issues/13), [#16](https://github.com/Wieshof/agentic-pm/issues/16) |
 | Statusberichte, Management-Briefings, Prognosen | 🗓️ | [#45](https://github.com/Wieshof/agentic-pm/issues/45), [#54](https://github.com/Wieshof/agentic-pm/issues/54) |
 | Stakeholder-Landkarte & Beteiligungsplan | 🗓️ | [#61](https://github.com/Wieshof/agentic-pm/issues/61) |
-| Workshops, Steuerkreise: Agenda, Protokoll, Entscheidungen | 🗓️ | [#51](https://github.com/Wieshof/agentic-pm/issues/51) |
+| Workshops, Steuerkreise: Agenda, Protokoll, Entscheidungen | ✅ | [gebaut](records.md#entscheidungen-und-besprechungen), [#51](https://github.com/Wieshof/agentic-pm/issues/51) |
 | Erste Anlaufstelle für Fragen | 🗓️ | [#9](https://github.com/Wieshof/agentic-pm/issues/9), [#12](https://github.com/Wieshof/agentic-pm/issues/12), [#13](https://github.com/Wieshof/agentic-pm/issues/13) |
 
 ### Risiko-, Problem- & Änderungsmanagement
@@ -89,7 +89,7 @@ Die Rituale einer Projektleitung werden zu **geplanten Auslösern** in `team.yam
 | Morgen-Triage: Warnsignale, Überfälliges, Blocker | ✅ | Morgen-Briefing; Auslöser [#45](https://github.com/Wieshof/agentic-pm/issues/45) |
 | RAID-Log auf neue oder eskalierende Punkte prüfen | 🗓️ | [#49](https://github.com/Wieshof/agentic-pm/issues/49), [#45](https://github.com/Wieshof/agentic-pm/issues/45) |
 | Bei Aufgaben auf dem kritischen Pfad nachfassen | 🗓️ | [#14](https://github.com/Wieshof/agentic-pm/issues/14), [#52](https://github.com/Wieshof/agentic-pm/issues/52) |
-| Entscheidungen und Aufgaben sofort dokumentieren | 🗓️ | [#51](https://github.com/Wieshof/agentic-pm/issues/51), [#10](https://github.com/Wieshof/agentic-pm/issues/10) |
+| Entscheidungen und Aufgaben sofort dokumentieren | ✅ | [gebaut](records.md#entscheidungen-und-besprechungen), [#51](https://github.com/Wieshof/agentic-pm/issues/51), [#10](https://github.com/Wieshof/agentic-pm/issues/10) |
 | Tagesende: RAID aktualisieren, neue Risiken und Änderungen erfassen | 🗓️ | [#45](https://github.com/Wieshof/agentic-pm/issues/45), [#49](https://github.com/Wieshof/agentic-pm/issues/49), [#50](https://github.com/Wieshof/agentic-pm/issues/50) |
 | Nachrichten der Nacht sichten, Posteingang leeren | 🤝 | Routinefragen beantwortet der Agent selbst [#9](https://github.com/Wieshof/agentic-pm/issues/9) |
 
