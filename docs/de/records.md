@@ -2,9 +2,9 @@
 
 🇬🇧 [English](../records.md) · 🇩🇪 Deutsch
 
-Ab Phase 4 führt der Agent die Einträge eines Projekts: Risiken, Entscheidungen, Änderungsanträge, Planentwürfe und Meilensteine. Er führt sie **in Deinem Tracker**, als ganz normale Einträge, die Dein Team auch ohne den Agenten lesen und bearbeiten kann ([ADR-0003](../adr/0003-pm-records-without-a-database.de.md)). Eine Datenbank des Agenten gibt es nicht.
+Ab Phase 4 führt der Agent die Einträge eines Projekts: Risiken, Entscheidungen, Änderungsanträge, Planentwürfe, Meilensteine und Erfahrungen. Er führt sie **in Deinem Tracker**, als ganz normale Einträge, die Dein Team auch ohne den Agenten lesen und bearbeiten kann ([ADR-0003](../adr/0003-pm-records-without-a-database.de.md)). Eine Datenbank des Agenten gibt es nicht.
 
-> **Stand:** Die Grundlage (Schritt 4.0) ist gebaut, auch Planentwürfe mit einem einzigen Freigabelink, und ebenso die ersten Funktionen darauf: ein [Plan aus einem Ziel](#ein-plan-aus-einem-ziel) (4.1), das [RAID-Register](#das-raid-register) (4.2), [Änderungsanträge](#änderungsanträge) (4.3), [Basispläne](#basispläne) (4.4), der [monatliche Gesundheitscheck](#der-monatliche-gesundheitscheck) (4.5) und [Entscheidungen und Besprechungen](#entscheidungen-und-besprechungen) (4.6). Bei GitHub und Tabellen (`.xlsx` / `.csv`) kann er Einträge, Verknüpfungen und Meilensteine anlegen. Als Nächstes kommen Qualität und Abschluss ([Plan für Phase 4](plan-phase-4.md)).
+> **Stand:** Die Grundlage (Schritt 4.0) ist gebaut, auch Planentwürfe mit einem einzigen Freigabelink, und ebenso die ersten Funktionen darauf: ein [Plan aus einem Ziel](#ein-plan-aus-einem-ziel) (4.1), das [RAID-Register](#das-raid-register) (4.2), [Änderungsanträge](#änderungsanträge) (4.3), [Basispläne](#basispläne) (4.4), der [monatliche Gesundheitscheck](#der-monatliche-gesundheitscheck) (4.5), [Entscheidungen und Besprechungen](#entscheidungen-und-besprechungen) (4.6) und [Qualität und Abschluss](#qualität) (4.7). Bei GitHub und Tabellen (`.xlsx` / `.csv`) kann er Einträge, Verknüpfungen und Meilensteine anlegen. Reihenfolge und Entscheidungen: [Plan für Phase 4](plan-phase-4.md).
 
 ## Wie ein Eintrag aussieht
 
@@ -16,6 +16,7 @@ Ein Eintrag ist ein Ticket mit einem Typ. Tracker mit eigenen Eintragstypen (Jir
 | Änderungsantrag | `type:change-request` |
 | Entscheidung | `type:decision` |
 | Planentwurf | `type:plan-draft` |
+| Erfahrungen | `type:lessons` |
 | Meilenstein | der eigene Meilenstein des Trackers (GitHub), sonst `type:milestone` |
 
 Angaben, für die der Tracker kein Feld hat, stehen in einem kleinen Block am Ende der Beschreibung. Den kannst Du auch selbst bearbeiten:
@@ -49,7 +50,7 @@ Für das Anlegen gelten dieselben Stufen wie für jede andere Änderung ([was er
 
 | Was | Wer „ja“ sagt |
 |-----|---------------|
-| Ein Risiko, eine Annahme, ein Problem, eine Abhängigkeit, eine Entscheidung oder einen Änderungsantrag vorschlagen | Niemand: geringes Risiko, protokolliert, und Du kannst den Eintrag schließen, wenn Du anderer Meinung bist |
+| Ein Risiko, eine Annahme, ein Problem, eine Abhängigkeit, eine Entscheidung, einen Änderungsantrag oder einen Eintrag für Erfahrungen vorschlagen | Niemand: geringes Risiko, protokolliert, und Du kannst den Eintrag schließen, wenn Du anderer Meinung bist |
 | Eine Abhängigkeit zwischen zwei Einträgen | Niemand: geringes Risiko, protokolliert |
 | Eine Aufgabe aus Besprechungsnotizen | Die Person, die sie übernehmen soll. Es kann nur *ihre* Aufgabe werden |
 | Andere neue Arbeitspakete und Meilensteine | Immer eine Teamleitung. Sie kommen aus einem freigegebenen Planentwurf oder Änderungsantrag, nie einfach so |
@@ -184,7 +185,8 @@ Einmal im Monat (`monthly_health_check` in [Deinem Takt](running.md), standardm�
 |---|---|---|---|
 | **Zeitplan** | Anteil der erledigten Arbeit, die bis zu ihrem Termin fertig war, und jeder Meilenstein gegen den neuesten [Basisplan](#basispläne) | ein Meilenstein im Verzug ist, oder unter 85 % pünktlich | ein Meilenstein mehr als 7 Tage im Verzug ist, oder unter 60 % pünktlich |
 | **Umfang** | gestellte [Änderungsanträge](#änderungsanträge): freigegeben, abgelehnt, offen, und um wie viele Tage die freigegebenen Termine verschoben haben | überhaupt Termine verschoben wurden, oder 3 oder mehr Anträge | Termine um mehr als 10 Tage verschoben wurden, oder mehr als 5 Anträge |
-| **Risiken** | offene [RAID-Einträge](#das-raid-register), die hohen (Wert 12 oder mehr), ihr Alter, überfällige Prüfungen, Einträge ohne Zuständige | ein hoher Eintrag, eine überfällige Prüfung oder ein Eintrag ohne Zuständige | ein Wert von 20 oder mehr, oder 3 oder mehr hohe Einträge |
+| **Risiken** | offene [RAID-Einträge](#das-raid-register), die hohen (Wert 12 oder mehr), ihr Alter, überfällige Prüfungen, Einträge ohne Zuständige, und wie viele wie schnell erledigt wurden | ein hoher Eintrag, eine überfällige Prüfung oder ein Eintrag ohne Zuständige | ein Wert von 20 oder mehr, oder 3 oder mehr hohe Einträge |
+| **Qualität** | [Abnahmekriterien, Tests und Abnahmetests](#qualität) je Meilenstein, und offene Fehler über vier Wochen | die Fehler mehr geworden sind, ein dringender offen ist, fertige Arbeit nicht abgehakte Kriterien hat, oder Tests für einen Meilenstein offen sind, der in höchstens 14 Tagen fällig ist | 5 oder mehr offene Fehler als vor vier Wochen, oder Tests für einen Meilenstein offen sind, dessen Termin vorbei ist |
 | **Wissen** | wie viele erledigte Aufgaben ein How-to bekommen haben | unter 30 % | – |
 
 Ein Bereich ohne Daten (keine Termine, kein Basisplan, nichts erledigt) ist ⚪ grau, nicht grün. Jeder Bereich zeigt seine Zahlen und die Gründe, warum er nicht grün ist. Am Ende stehen die **nötigen Entscheidungen**: Änderungsanträge und Planentwürfe, die auf Freigabe warten, verrutschte Meilensteine, hohe Risiken ohne Zuständige.
@@ -222,6 +224,50 @@ Aufgabe: Sam: Angebot schicken bis Freitag
 **Lieber Dateien?** Mit `decision_log: repo` unter `project:` werden Entscheidungen zu Markdown-Dateien in `.agent-pm/decisions/`, vorgeschlagen als Pull Request. Sie gelten, sobald er zusammengeführt ist.
 
 Im Terminal: `agent-pm agenda` und `agent-pm why "Export gestrichen"`.
+
+## Qualität
+
+Der Agent liest die Qualität aus ganz normalen Einträgen, Du musst nichts zusätzlich ausfüllen:
+
+| Was | Wie Dein Team es festhält |
+|---|---|
+| **Abnahmekriterien** | Kästchen zum Abhaken unter der Überschrift „Abnahmekriterien“ (oder „Akzeptanzkriterien“) in der Aufgabe. Abgehakt heißt erfüllt. Pläne, die der Agent entwirft, haben sie schon |
+| **Tests** | Aufgaben mit dem Label `test` oder `qa`. Erledigt heißt bestanden |
+| **Abnahmetests (UAT)** | Aufgaben mit dem Label `uat` oder `abnahmetest`. Erledigt heißt abgenommen |
+| **Fehler** | Aufgaben mit dem Label `bug` oder `fehler` |
+
+Im Wochenüberblick für die Teamleitung steht dazu ein kurzer Abschnitt, aber nur, solange noch etwas zu prüfen ist:
+
+```text
+🧪 Qualität
+  • Beta: 5 von 8 Abnahmekriterien erfüllt · Tests 3 von 4 · Abnahmetests 0 von 2 · 1 offener Fehler
+  • fertig, aber nicht jedes Kriterium ist abgehakt: #12
+  • Fehler: 4 → 4 → 6 → 5 → 3 ↓ offen über vier Wochen (2 neu, 3 behoben)
+```
+
+Der monatliche Gesundheitscheck hat einen Bereich Qualität mit denselben Zahlen. Der Agent blockiert nichts und öffnet nichts wieder: Er zeigt, was nicht abgehakt ist, und Du entscheidest.
+
+Für den Trend muss bekannt sein, wann ein Fehler gemeldet wurde. GitHub, Gitea und OpenProject wissen das, Tabellen nicht. Dort siehst Du nur, wie viele offen sind.
+
+## Ein Projekt abschließen
+
+Zwei Befehle für die Teamleitung, in jedem Chat oder per E-Mail:
+
+**`/erfahrungen`** legt einen Eintrag `type:lessons` an und stellt allen im Projekt eine einzige Frage in ihrem eigenen Kanal: Was sollten wir nächstes Mal genauso machen, und was anders? Eine einfache Antwort genügt. Sie steht dann Wort für Wort als Kommentar an diesem Eintrag, wo das Team sie lesen kann, und das sagt die Frage auch. Niemand wird erinnert, und niemand wird aufgelistet, weil die Antwort fehlt. Kommentare direkt im Tracker werden nicht übernommen, nur Antworten an den Agenten.
+
+**`/abschluss`** berechnet den Abschlussbericht:
+
+- geliefert gegenüber geplant, ab dem ersten [Basisplan](#basispläne), mit geplantem, vereinbartem und tatsächlichem Termin je Meilenstein
+- Änderungsanträge: freigegeben, abgelehnt, noch offen
+- Abnahme, Tests und Fehler
+- was übergeben wird: offene Arbeit, offene Risiken, nicht entschiedene Änderungsanträge, und für welche Arbeit noch niemand zuständig ist
+- Entscheidungen, die weiter gelten, und die Erfahrungen, ohne Namen
+
+Du bekommst eine kurze Zusammenfassung und einen Pull Request mit zwei Dateien zum Nachlesen für das nächste Projekt: `.agent-pm/closure/<Datum>.md` und `.agent-pm/lessons/<Datum>.md`. Gültig ist der Bericht, sobald eine Teamleitung ihn zusammenführt. Bei Trackern ohne Repository bekommst Du stattdessen den ganzen Bericht als Nachricht.
+
+Ohne Basisplan funktioniert der Bericht auch, er kann dann aber nur sagen, was geliefert wurde, nicht, wie das zum Plan passt.
+
+Erst einmal ansehen: `agent-pm closure` gibt den Bericht aus und ändert nichts (`--propose --as <Teamleitung>` öffnet den Pull Request). Bei mehreren Trackern wird jede Quelle für sich abgeschlossen (`--source`).
 
 ## Welche Tracker anlegen können
 

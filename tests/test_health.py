@@ -3,7 +3,7 @@
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-from agentic_pm import health, raid
+from agentic_pm import health, quality, raid
 from agentic_pm.adapters import InMemoryTracker, Task, TaskStatus
 from agentic_pm.adapters.base import AuditMeta, Channel, Comment, TaskRef
 from agentic_pm.audit import render_audit_footer
@@ -83,9 +83,10 @@ def test_a_calm_month_is_green() -> None:
         howtos=1,
         slips=[Slip(milestone="Beta", planned=TODAY, forecast=TODAY, days=0)],
         baseline=TODAY - timedelta(days=20),
+        milestones=[quality.Milestone(name="Beta", met=2, criteria=2, uat_done=1, uat=1)],
     )
     report = health.evaluate(inp, TODAY, "en")
-    assert [a.rag for a in report.areas] == ["green", "green", "green", "green"]
+    assert [a.rag for a in report.areas] == ["green"] * 5
     assert report.overall == "green" and report.decisions == []
     assert "100% finished on time (1 of 1 with a due date)" in area(report, "schedule").facts
 

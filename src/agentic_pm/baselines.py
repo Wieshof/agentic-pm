@@ -94,17 +94,26 @@ def take(graph: DependencyGraph, today: date, source: str | None, reason: str) -
 
 async def latest(adapter: TrackerAdapter, project: str) -> Baseline | None:
     """The newest merged baseline of a project, or None (none yet, or no repository)."""
+    return await _read_one(adapter, project, newest=True)
+
+
+async def first(adapter: TrackerAdapter, project: str) -> Baseline | None:
+    """The oldest merged baseline: what was planned in the beginning."""
+    return await _read_one(adapter, project, newest=False)
+
+
+async def _read_one(adapter: TrackerAdapter, project: str, *, newest: bool) -> Baseline | None:
     if not isinstance(adapter, RepoReader):
         return None
     files = [p for p in await adapter.list_files(project, DIR) if _FILE.match(p.rsplit("/", 1)[-1])]
-    for path in sorted(files, reverse=True):
+    for path in sorted(files, reverse=newest):
         raw = await adapter.read_file(project, path)
         if raw is None or len(raw) > MAX_BYTES:
             continue
         try:
             return Baseline.model_validate_json(raw)
         except ValidationError:
-            continue  # someone broke this one by hand: fall back to the one before
+            continue  # someone broke this one by hand: fall back to the next one
     return None
 
 

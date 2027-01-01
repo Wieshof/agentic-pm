@@ -461,6 +461,38 @@ async def _health(args: argparse.Namespace) -> int:
     return 0
 
 
+async def _closure(args: argparse.Namespace) -> int:
+    from agentic_pm import closure
+    from agentic_pm.adapters.base import AuditMeta, Channel
+    from agentic_pm.runtime import build_runtime
+
+    cfg, today = _load(args)
+    source = args.source if cfg.multi else None
+    if cfg.multi and source not in cfg.sources:
+        print(f"✗ name one source with --source ({', '.join(cfg.sources)})", file=sys.stderr)
+        return 2
+    adapter = _adapter(cfg, args, today)
+    signer = build_runtime(cfg, adapter, dry_run=True, use_llm=False).guard.signer
+    key = signer.key if signer else None
+    c = await closure.gather(cfg, adapter, source, today, signing_key=key)
+    if not args.propose:
+        print(closure.render(c, cfg.ticket_language_of(source)))
+        print("(preview only: run again with --propose --as <lead> to open a pull request)")
+        return 0
+    if args.sponsor not in cfg.leads_of(source):
+        print("✗ --propose needs --as <handle> of a lead of this project", file=sys.stderr)
+        return 2
+    meta = AuditMeta(
+        actor=args.sponsor, channel=Channel.SYSTEM, reason="closure requested", source=source
+    )
+    pr = await closure.propose(cfg, adapter, c, source, meta)
+    if pr is None:
+        print("✗ this tracker can't open pull requests (or writes are off)", file=sys.stderr)
+        return 1
+    print(f"✓ pull request for a lead to merge: {pr.url}")
+    return 0
+
+
 async def _agenda(args: argparse.Namespace) -> int:
     from agentic_pm import meetings
     from agentic_pm.runtime import build_runtime
@@ -582,6 +614,11 @@ def main(argv: list[str] | None = None) -> int:
     hc = sub.add_parser("health", help="show the monthly health check for a lead")
     common(hc)
     hc.add_argument("--person", help="lead handle (default: the first lead)")
+    cl = sub.add_parser("closure", help="closure report: delivered against planned, handover")
+    common(cl)
+    cl.add_argument("--source", help="which source (several trackers)")
+    cl.add_argument("--propose", action="store_true", help="open a pull request with the report")
+    cl.add_argument("--as", dest="sponsor", help="lead asking for it (audit trail)")
     ag = sub.add_parser("agenda", help="draft a meeting agenda from what's open")
     common(ag)
     ag.add_argument("--person", help="team handle it's for (default: the first lead)")
@@ -623,6 +660,8 @@ def main(argv: list[str] | None = None) -> int:
         return asyncio.run(_baseline(args))
     if args.cmd == "health":
         return asyncio.run(_health(args))
+    if args.cmd == "closure":
+        return asyncio.run(_closure(args))
     if args.cmd == "agenda":
         return asyncio.run(_agenda(args))
     if args.cmd == "why":

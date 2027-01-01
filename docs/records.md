@@ -2,9 +2,9 @@
 
 🇬🇧 English · 🇩🇪 [Deutsch](de/records.md)
 
-From Phase 4 on, the agent keeps a project's records: risks, decisions, change requests, plan drafts and milestones. It keeps them **in your tracker**, as ordinary items your team can read and edit without the agent ([ADR-0003](adr/0003-pm-records-without-a-database.md)). There is no agent database.
+From Phase 4 on, the agent keeps a project's records: risks, decisions, change requests, plan drafts, milestones and lessons learned. It keeps them **in your tracker**, as ordinary items your team can read and edit without the agent ([ADR-0003](adr/0003-pm-records-without-a-database.md)). There is no agent database.
 
-> **Status:** the foundation (step 4.0) is built, with plan drafts approved by one link, and so are the first features on top of it: a [plan drafted from a goal](#a-plan-from-a-goal) (4.1), the [RAID register](#the-raid-register) (4.2), [change requests](#change-requests) (4.3), [baselines](#baselines) (4.4), the [monthly health check](#the-monthly-health-check) (4.5) and [decisions and meetings](#decisions-and-meetings) (4.6). GitHub and spreadsheets (`.xlsx` / `.csv`) can create items, links and milestones. Quality and closure come next ([Phase 4 plan](plan-phase-4.md)).
+> **Status:** the foundation (step 4.0) is built, with plan drafts approved by one link, and so are the first features on top of it: a [plan drafted from a goal](#a-plan-from-a-goal) (4.1), the [RAID register](#the-raid-register) (4.2), [change requests](#change-requests) (4.3), [baselines](#baselines) (4.4), the [monthly health check](#the-monthly-health-check) (4.5), [decisions and meetings](#decisions-and-meetings) (4.6) and [quality and closure](#quality) (4.7). GitHub and spreadsheets (`.xlsx` / `.csv`) can create items, links and milestones. Order and decisions: [Phase 4 plan](plan-phase-4.md).
 
 ## How a record looks
 
@@ -16,6 +16,7 @@ A record is an item with a type. Trackers with their own item types (Jira, Azure
 | Change request | `type:change-request` |
 | Decision | `type:decision` |
 | Plan draft | `type:plan-draft` |
+| Lessons learned | `type:lessons` |
 | Milestone | the tracker's own milestone (GitHub), else `type:milestone` |
 
 Details the tracker has no field for go into a small block at the end of the description. You can edit it too:
@@ -49,7 +50,7 @@ Creating follows the same tiers as every other change ([what it may change](guar
 
 | What | Who says yes |
 |------|--------------|
-| Proposing a risk, assumption, issue, dependency, decision or change request | Nobody: it's low-risk and audited, and you can close it if you disagree |
+| Proposing a risk, assumption, issue, dependency, decision, change request or lessons-learned item | Nobody: it's low-risk and audited, and you can close it if you disagree |
 | A dependency link between two items | Nobody: low-risk and audited |
 | An action item from meeting notes | The person who would own it. It can only become *their* task |
 | Other new work items and milestones | A lead, always. They come from an approved plan draft or change request, never on their own |
@@ -184,7 +185,8 @@ Once a month (`monthly_health_check` in [your cadence](running.md), by default t
 |---|---|---|---|
 | **Schedule** | share of finished work done by its due date, and each milestone against the latest [baseline](#baselines) | any milestone is behind, or under 85% on time | a milestone is more than 7 days behind, or under 60% on time |
 | **Scope** | [change requests](#change-requests) raised: approved, declined, waiting, and how many days the approved ones moved dates | dates moved at all, or 3 or more requests | dates moved more than 10 days, or more than 5 requests |
-| **Risks** | open [RAID items](#the-raid-register), the high ones (score 12 or more), their age, overdue reviews, unowned ones | a high item, an overdue review or an unowned item | a score of 20 or more, or 3 or more high items |
+| **Risks** | open [RAID items](#the-raid-register), the high ones (score 12 or more), their age, overdue reviews, unowned ones, and how many were resolved and how fast | a high item, an overdue review or an unowned item | a score of 20 or more, or 3 or more high items |
+| **Quality** | [acceptance criteria, tests and UAT](#quality) per milestone, and open defects over four weeks | defects went up, an urgent one is open, finished work has unticked criteria, or tests are open for a milestone due within 14 days | 5 or more open defects than four weeks ago, or tests are open for a milestone whose date has passed |
 | **Knowledge** | how many finished tasks got a how-to | under 30% | – |
 
 An area without data yet (no due dates, no baseline, nothing finished) is ⚪ grey, not green. Each area lists its numbers and the reasons it isn't green. The report ends with the **decisions needed**: change requests and plan drafts waiting for approval, milestones that slipped, high risks nobody owns.
@@ -222,6 +224,50 @@ Action: Sam: send the offer by Friday
 **Prefer files?** With `decision_log: repo` under `project:`, decisions become Markdown files in `.agent-pm/decisions/`, proposed as a pull request. They count once merged.
 
 In the terminal: `agent-pm agenda` and `agent-pm why "drop the export"`.
+
+## Quality
+
+The agent reads quality from ordinary items, so there's nothing extra to fill in:
+
+| What | How your team records it |
+|---|---|
+| **Acceptance criteria** | Checkboxes under a heading "Acceptance criteria" (or "Definition of done") in the task. Ticked means met. Plans the agent drafts already have them |
+| **Tests** | Tasks labelled `test` or `qa`. Done means passed |
+| **User acceptance (UAT)** | Tasks labelled `uat` or `acceptance-test`. Done means accepted |
+| **Defects** | Tasks labelled `bug` or `defect` |
+
+The weekly digest for leads gets a short section, but only while something is left to check:
+
+```text
+🧪 Quality
+  • Beta: 5 of 8 acceptance criteria met · tests 3 of 4 · UAT 0 of 2 · 1 open defect
+  • finished, but not every criterion is ticked: #12
+  • Defects: 4 → 4 → 6 → 5 → 3 ↓ open over four weeks (2 new, 3 fixed)
+```
+
+The monthly health check has a quality area with the same numbers. Nothing is ever blocked or reopened: the agent shows what's unticked, and you decide.
+
+The trend needs the date each defect was opened. GitHub, Gitea and OpenProject have it; spreadsheets don't, so there you see only how many are open.
+
+## Closing a project
+
+Two commands for leads, in any chat or by email:
+
+**`/lessons`** creates one `type:lessons` item and asks everyone in the project a single question in their own channel: what should we do the same way next time, and what differently? A plain reply is enough. It's kept word for word as a comment on that item, where the team can read it, and the question says so. Nobody is reminded, and nobody is listed for not answering. Comments written straight into the tracker aren't picked up, only replies to the agent.
+
+**`/closure`** works out the closure report:
+
+- delivered against planned, from the first [baseline](#baselines), with each milestone's planned, agreed and actual date
+- change requests: approved, declined, still waiting
+- acceptance, tests and defects
+- what is handed over: open work, open risks, undecided change requests, and which of the work nobody owns yet
+- decisions that still stand, and the lessons learned, without names
+
+You get a short summary and a pull request with two files for the next project to read: `.agent-pm/closure/<date>.md` and `.agent-pm/lessons/<date>.md`. It counts once a lead merges it. Trackers without a repository send you the full report as a message instead.
+
+Without a baseline the report still works, but can only say what was delivered, not how that compares to the plan.
+
+To look at it first: `agent-pm closure` prints the report and changes nothing (`--propose --as <lead>` opens the pull request). With several trackers, every source closes on its own (`--source`).
 
 ## Which trackers can create
 

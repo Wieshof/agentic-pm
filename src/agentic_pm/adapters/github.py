@@ -239,6 +239,8 @@ class GitHubAdapter:
             url=issue.get("html_url"),
             description=body or None,
             updated_at=_ts(issue.get("updated_at")),
+            created_at=_ts(issue.get("created_at")),
+            closed_at=_ts(issue.get("closed_at")),
             comments=[
                 Comment(
                     author=(c.get("user") or {}).get("login", "ghost"),

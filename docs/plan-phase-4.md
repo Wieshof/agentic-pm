@@ -2,7 +2,7 @@
 
 🇬🇧 English · 🇩🇪 [Deutsch](de/plan-phase-4.md)
 
-- **Status:** in progress: 4.0a, 4.0 foundation, 4.1 WBS generator, 4.2 RAID register, 4.3 change control, 4.4 baselines, 4.5 health check and 4.6 decisions & meetings built
+- **Status:** in progress: 4.0a, 4.0 foundation, 4.1 WBS generator, 4.2 RAID register, 4.3 change control, 4.4 baselines, 4.5 health check, 4.6 decisions & meetings and 4.7 quality & closure built
 - **Date:** 2026-11-17
 - **Issues:** #48 #49 #50 #51 #52 #54 #55, #69 (several trackers, split from #59, done) and #70 (#53 deferred)
 
@@ -116,7 +116,7 @@ A sponsor describes a goal by email, chat or voice note, or with `agent-pm plan 
 
 ### 4.5 Monthly health check (#54)
 
-> **Status:** built ([guide](records.md#the-monthly-health-check)). Defect trend and risk resolution come with 4.7.
+> **Status:** built ([guide](records.md#the-monthly-health-check)). Defect trend and risk resolution came with 4.7.
 
 - Fills today's `monthly_health_check` stub with:
   - on-time rate and slippage against the baseline
@@ -135,6 +135,8 @@ A sponsor describes a goal by email, chat or voice note, or with `agent-pm plan 
 - Action items become tasks once their owner confirms them.
 
 ### 4.7 Quality & closure (#55)
+
+> **Status:** built ([quality](records.md#quality), [closing a project](records.md#closing-a-project)).
 
 - Acceptance criteria and UAT status per milestone, plus the defect trend.
 - A closure report: delivered against planned, and open items handed over.

@@ -140,6 +140,11 @@ class OpenProjectAdapter:
                 if wp.get("updatedAt")
                 else None
             ),
+            created_at=(
+                datetime.fromisoformat(wp["createdAt"].replace("Z", "+00:00"))
+                if wp.get("createdAt")
+                else None
+            ),
         )
 
     @staticmethod

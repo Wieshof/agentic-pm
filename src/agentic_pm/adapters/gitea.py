@@ -32,6 +32,10 @@ from agentic_pm.adapters.catalog import load_catalog
 from agentic_pm.ingress import Decision, WebhookGate
 
 
+def _ts(value: str | None) -> datetime | None:
+    return datetime.fromisoformat(value.replace("Z", "+00:00")) if value else None
+
+
 class GiteaError(RuntimeError):
     pass
 
@@ -153,7 +157,6 @@ class GiteaAdapter:
                 (statuses[label.lower()] for label in labels if label.lower() in statuses), status
             )
         due = issue.get("due_date")
-        updated = issue.get("updated_at")
         return Task(
             ref=self._ref(project, issue["number"]),
             title=issue["title"],
@@ -165,7 +168,9 @@ class GiteaAdapter:
             client_facing=any(label.lower() == "client-facing" for label in labels),
             url=issue.get("html_url"),
             description=issue.get("body") or None,
-            updated_at=datetime.fromisoformat(updated.replace("Z", "+00:00")) if updated else None,
+            updated_at=_ts(issue.get("updated_at")),
+            created_at=_ts(issue.get("created_at")),
+            closed_at=_ts(issue.get("closed_at")),
             comments=[
                 Comment(
                     author=(comment.get("user") or {}).get("login", "ghost"),

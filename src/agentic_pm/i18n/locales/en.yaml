@@ -59,6 +59,13 @@ lexicon:
   spoken_make_end: []
   spoken_new: ["a", "a new", "a draft", "a project"]
   spoken_about: ["for", "to", "on how to"]
+  # Closing a project (/lessons, /closure) and quality labels (agentic_pm.quality)
+  cmd_lessons: ["lessons", "lessons learned"]
+  cmd_closure: ["closure", "closure report"]
+  acceptance_headings: ["acceptance criteria", "acceptance", "definition of done", "done when"]
+  defect_labels: ["bug", "defect", "type:bug", "type:defect", "kind/bug", "type/bug", "regression"]
+  test_labels: ["test", "tests", "testing", "qa", "type:test"]
+  uat_labels: ["uat", "user-acceptance", "user acceptance", "acceptance-test", "acceptance test", "type:uat"]
 
 texts:
   messages:
@@ -341,6 +348,16 @@ texts:
     area_schedule: Schedule
     area_scope: Scope
     area_risks: Risks
+    area_quality: Quality
+    resolved: 'RAID items resolved: {n}'
+    resolved_after: 'RAID items resolved: {n}, after {avg} on average'
+    more_defects: 'open defects are up by {n} in four weeks'
+    urgent_defects: 'urgent defects open: {n}'
+    unaccepted: 'finished, but with acceptance criteria nobody ticked: {n}'
+    tests_overdue: 'tests for {milestone} are still open, and its date ({date}) has passed'
+    tests_soon: 'tests for {milestone} are still open, due {date}'
+    no_quality_data: no acceptance criteria, tests or defects in the tracker yet
+    decide_tests: 'Who finishes the open tests for {milestone}, or can it go without them?'
     area_knowledge: Knowledge
     rag_green: on track
     rag_amber: needs attention
@@ -421,6 +438,71 @@ texts:
     created: '✅ Approved by {name}. Created:'
     declined: 🙅 {name} decided against this change. Nothing was created.
     unreadable: '⚠️ I couldn''t read the plan in this change request ({problem}), so nothing was created. Please fix the agent-pm-plan block; I''ll ask again when it''s readable.'
+  quality:
+    heading: 🧪 Quality
+    criteria: '{met} of {total} acceptance criteria met'
+    tests: 'tests {done} of {total}'
+    uat: 'UAT {done} of {total}'
+    no_milestone: Without a milestone
+    defects: Defects
+    trend: '{points} open over four weeks ({opened} new, {fixed} fixed)'
+    unaccepted: 'finished, but not every criterion is ticked: {tasks}'
+  closure:
+    title: 'Closure report, {date}'
+    intro: What was planned, what was delivered and what still needs someone. Worked out from the tracker and the baselines.
+    h_delivered: Delivered against planned
+    totals: 'Tasks: {done} finished, {open} still open, {cancelled} cancelled'
+    planned: 'First baseline ({date}): planned {n}, of these {done} finished, {open} still open, {dropped} dropped'
+    added: 'Added after the first baseline, or without a date in it: {n}'
+    no_baseline: There's no baseline, so this only shows what was delivered, not how it compares to the plan.
+    h_milestones: Milestones
+    ms_planned: 'planned {date}'
+    ms_agreed: 'later agreed {date}'
+    ms_finished: 'finished {date}'
+    ms_late: '({days} late)'
+    ms_on_time: (on time)
+    ms_open: 'still open (tasks: {n})'
+    ms_unknown: no finish date in the tracker
+    h_changes: Changes along the way
+    changes: 'Change requests: {n} ({approved} approved, {declined} declined, {waiting} still waiting)'
+    h_quality: Acceptance and quality
+    unaccepted: '{task} is finished, but not every acceptance criterion is ticked'
+    defects: 'Defects: {total} reported, {fixed} fixed'
+    h_handover: Handed over
+    nothing_open: Nothing is left open. 🎉
+    open_work: Open work
+    open_risks: Open risks and issues
+    open_changes: Change requests nobody decided
+    nobody: 🙋 nobody owns this yet
+    more: '… and {n} more in the tracker'
+    h_decisions: Decisions that still stand
+    h_lessons: Lessons learned
+    no_lessons: None collected.
+    lessons_file: 'Lessons learned, {date}'
+    pr_body: The closure report, with the lessons learned if there are any. Please check it, fix what's off, and merge it when it's right.
+    lessons_title: Lessons learned
+    lessons_about: 'I asked everyone in the project what the next one should do the same way or differently. The answers arrive here as comments. They go into the closure report without names. Close this when you''re done collecting.'
+    ask_subject: 💡 One question before we wrap up
+    ask_body: 'Hi {name},
+
+
+      the project is coming to an end, and your view would help the next one:
+
+
+      What should we do the same way next time, and what differently?
+
+
+      One or two sentences are plenty, just reply here. Your answer is kept on {task}, where the team can read it. In the report it appears without your name. No answer is fine too. 😊'
+    thanks: 'Thank you, {name}! I''ve kept that for the next project. 💡'
+    too_late: 'Thanks, {name}! The lessons learned are already closed, so I haven''t added this. Your lead can still put it into the report.'
+    leads_only: 'Hi {name}, wrapping up a project is something only its leads can start. Could you ask one of them?'
+    asked: 'Done, {name}! I''ve asked everyone what they learned (people reached: {people}). The answers arrive on {task}. Send /closure when you''d like the report.'
+    asked_before: 'I''ve already asked everyone, {name}. Answers so far on {task}: {n}. Close that item first if you''d like to start a new round.'
+    proposed: 'Here''s the closure report, {name}. Please check it and merge it when it''s right: {url}'
+    no_repo: 'Here''s the closure report, {name}. This tracker has no repository I could put it in, so please save it where your team will find it:'
+    left: 'To hand over: {n}'
+    n_lessons: 'Lessons learned: {n}'
+    hint_lessons: 'No lessons learned yet. Send /lessons and I''ll ask everyone one short question; after that, /closure gives you a report with the answers.'
   decision:
     title: Decision
     why: Why
@@ -531,6 +613,10 @@ texts:
     lang_note: ' (in {lang})'
     note_title: '### Note from {author} via {channel}'
 plurals:
+  open_defects:
+    zero: no open defects
+    one: 1 open defect
+    other: '{n} open defects'
   work_items:
     one: 1 work item
     other: '{n} work items'

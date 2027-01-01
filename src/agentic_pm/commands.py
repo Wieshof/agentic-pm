@@ -1,4 +1,5 @@
-"""Requests people write to the agent: `/decision …`, `/notes …`, `/agenda`, `/why …`.
+"""Requests people write to the agent: `/decision …`, `/notes …`, `/agenda`, `/why …`,
+and for leads `/lessons` and `/closure`.
 
 The words come from every language file, so `/entscheidung` works like `/decision`.
 A new email can use the subject instead (`Decision: …`, `Meeting notes: …`). `/plan`
@@ -15,8 +16,8 @@ from typing import Literal
 
 from agentic_pm import i18n
 
-Command = Literal["decision", "notes", "agenda", "why"]
-COMMANDS: tuple[Command, ...] = ("decision", "notes", "agenda", "why")
+Command = Literal["decision", "notes", "agenda", "why", "lessons", "closure"]
+COMMANDS: tuple[Command, ...] = ("decision", "notes", "agenda", "why", "lessons", "closure")
 BY_SUBJECT: tuple[Command, ...] = ("decision", "notes")  # `Decision: …` as an email subject
 
 
@@ -66,10 +67,13 @@ def _spoken() -> list[tuple[str, list[re.Pattern[str]]]]:
             rf"^{polite}(?:{i18n.alternation('spoken_slash')})\s+{noun}\b[\s:,.]*(?P<rest>.*)$",
             rf"^{polite}{noun}\s*[:,.\u2013-]\s*(?P<rest>.+)$",
         ]
-        if name == "agenda":
+        alone = rf"^{polite}{noun}[\s,.!?]*(?:{polite})$"
+        if name in ("lessons", "closure"):
+            forms = [forms[0], alone]
+        elif name == "agenda":
             forms = [
                 forms[0],
-                rf"^{polite}{noun}[\s,.!?]*(?:{polite})$",
+                alone,
                 rf"{start}\s+{noun}\b",
                 rf"^{polite}{ask}{few}\s+{noun}\b.*\b{made}[\s.?!]*$",
             ]

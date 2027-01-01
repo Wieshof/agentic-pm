@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from agentic_pm import i18n, raid
-from agentic_pm.adapters.base import CLOSED_STATUSES, Task, TaskStatus, TrackerAdapter
+from agentic_pm import i18n, quality, raid
+from agentic_pm.adapters.base import Task, TaskStatus, TrackerAdapter
 from agentic_pm.baselines import Baseline, render_slips, slippage
 from agentic_pm.briefs.gap_text import render_readiness
 from agentic_pm.briefs.morning import display_names, lead_view, person_key, plural, texts
@@ -36,15 +36,11 @@ def _led(cfg: TeamConfig, lead: str, tasks: list[Task]) -> list[Task]:
     return [t for t in tasks if lead in cfg.leads_of(t.ref.source)]
 
 
-async def _closed_since(adapter: TrackerAdapter, project: str, since: date) -> list[Task]:
-    tasks = await adapter.list_tasks(project, include_closed=True)
+def _done_since(tasks: list[Task], since: date) -> list[Task]:
     return [
         t
         for t in tasks
-        if t.status in CLOSED_STATUSES
-        and t.status is TaskStatus.DONE
-        and t.updated_at is not None
-        and t.updated_at.date() >= since
+        if t.status is TaskStatus.DONE and t.updated_at is not None and t.updated_at.date() >= since
     ]
 
 
@@ -60,7 +56,8 @@ async def end_of_day(
     lang = cfg.language_of(lead)
     t = _t(lang)
     graph = lead_view(cfg, graph, lead)
-    closed = _led(cfg, lead, await _closed_since(adapter, cfg.scope, today))
+    everything = _led(cfg, lead, await adapter.list_tasks(cfg.scope, include_closed=True))
+    closed = _done_since(everything, today)
     unowned = [x for x in graph.tasks.values() if x.due and x.due < today and not x.assignees]
     urgent = [r for r in graph.risks(today) if r.reason == "blocker_overdue"]
     collisions = find_collisions(graph, today, horizon_days=3, who=person_key(cfg))
@@ -129,7 +126,8 @@ async def weekly_digest(
     t = _t(lang)
     tr = texts(lang)
     graph = lead_view(cfg, graph, lead)
-    closed = _led(cfg, lead, await _closed_since(adapter, cfg.scope, today - timedelta(days=7)))
+    everything = _led(cfg, lead, await adapter.list_tasks(cfg.scope, include_closed=True))
+    closed = _done_since(everything, today - timedelta(days=7))
     upcoming = sorted(
         (x for x in graph.tasks.values() if x.due and today < x.due <= today + timedelta(days=7)),
         key=lambda x: (x.due or today, x.ref.id),
@@ -177,6 +175,9 @@ async def weekly_digest(
     scored = [i for i in raid.led_by(cfg, lead, raid_items or []) if i.open and i.score is not None]
     lines += _block(
         i18n.texts("raid", lang)["wk_trend"], [raid.trend_line(i, lang) for i in scored[:10]]
+    )
+    lines += _block(
+        i18n.texts("quality", lang)["heading"], quality.sections(everything, cfg, today, lang)
     )
     lines += _block(
         t["wk_next"], [f"{_label(x)} ({x.due.isoformat() if x.due else ''})" for x in upcoming]

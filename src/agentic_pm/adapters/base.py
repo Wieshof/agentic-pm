@@ -79,6 +79,8 @@ class Task(_Model):
     updated_at: datetime | None = Field(
         default=None, description="Last change in the tracker; used for polling trackers"
     )
+    created_at: datetime | None = Field(default=None, description="When it was opened, if known")
+    closed_at: datetime | None = Field(default=None, description="When it was finished, if known")
     comments: list[Comment] = []
     milestone: str | None = Field(default=None, description="Milestone / version name")
     waits_for: list[str] = Field(
@@ -122,6 +124,7 @@ class RecordType(StrEnum):
     CHANGE_REQUEST = "change-request"
     DECISION = "decision"
     PLAN_DRAFT = "plan-draft"
+    LESSONS = "lessons"
 
 
 class NewTask(_Model):

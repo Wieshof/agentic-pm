@@ -6,7 +6,9 @@ Computed live from the tracker and the repository, for the last 30 days:
   milestone against the latest merged baseline (#52).
 * **Scope:** change requests raised, approved, declined and waiting, and how many
   days the approved ones moved dates (#50).
-* **Risks:** open RAID items, the high ones, their age, overdue reviews, unowned (#49).
+* **Risks:** open RAID items, the high ones, their age, overdue reviews, unowned,
+  and how many were resolved and how fast (#49).
+* **Quality:** acceptance criteria, tests and UAT per milestone, and the defect trend (#55).
 * **Knowledge:** how many of the finished tasks got a how-to (#10).
 
 Each area gets a RAG status with its reasons (deterministic rules, below), and the
@@ -22,7 +24,7 @@ from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel
 
-from agentic_pm import i18n, records
+from agentic_pm import i18n, quality, raid, records
 from agentic_pm.adapters.base import (
     CLOSED_STATUSES,
     RecordType,
@@ -48,7 +50,7 @@ RAG_ICON = {"green": "🟢", "amber": "🟠", "red": "🔴", "grey": "⚪"}
 
 
 class Area(BaseModel):
-    key: str  # schedule | scope | risks | knowledge
+    key: str  # schedule | scope | risks | quality | knowledge
     rag: Rag
     facts: list[str] = []  # numbers, in the reader's language
     reasons: list[str] = []  # why it isn't green
@@ -82,6 +84,9 @@ class Inputs(BaseModel):
     changes: list[Task] = []  # change requests raised in the window
     declined: set[str] = set()  # keys of declined change requests
     raid: list[RaidItem] = []  # open items
+    resolved: list[int | None] = []  # RAID items closed in the window: days open, if known
+    milestones: list[quality.Milestone] = []  # acceptance and tests
+    defects: quality.Defects = quality.Defects()
     pending_plans: list[Task] = []  # plan drafts waiting for a lead
 
 
@@ -111,8 +116,7 @@ async def gather(
         for t in everything
         if t.status is TaskStatus.DONE
         and records.record_type(t, cfg) is None
-        and t.updated_at is not None
-        and _in_window(t.updated_at.date(), since, today)
+        and _in_window(quality.finished_on(t), since, today)
     ]
     howtos = 0
     for t in finished[:MAX_FETCH]:
@@ -157,7 +161,19 @@ async def gather(
             with contextlib.suppress(TaskNotFoundError):
                 if not was_declined(await adapter.get_task(t.ref), signing_key):
                     pending_plans.append(t)
+    resolved: list[int | None] = []
+    for t in everything:
+        item = raid.parse(t, cfg)
+        end = quality.finished_on(t)
+        if item is None or item.open or not _in_window(end, since, today) or end is None:
+            continue
+        raised_on = item.raised or (t.created_at.date() if t.created_at else None)
+        resolved.append(max(0, (end - raised_on).days) if raised_on else None)
+    work = quality.work_of(everything, cfg)
     return Inputs(
+        resolved=resolved,
+        milestones=quality.by_milestone(work),
+        defects=quality.defects(work, today),
         finished=finished,
         howtos=howtos,
         slips=slips,
@@ -190,8 +206,9 @@ def evaluate(inp: Inputs, today: date, lang: str) -> Report:
     decisions: list[str] = []
 
     # Schedule: on-time rate and slippage against the baseline.
-    dated = [x for x in inp.finished if x.due is not None and x.updated_at is not None]
-    on_time = [x for x in dated if x.updated_at and x.due and x.updated_at.date() <= x.due]
+    ends = [(x.due, end) for x in inp.finished if x.due and (end := quality.finished_on(x))]
+    dated = [due for due, _ in ends]
+    on_time = [due for due, end in ends if end <= due]
     slipped = [s for s in inp.slips if s.days > 0]
     facts, reasons = [], []
     rate: float | None = None
@@ -273,6 +290,16 @@ def evaluate(inp: Inputs, today: date, lang: str) -> Report:
                 oldest=i18n.plural(lang, "days", max(ages)),
             )
         )
+    if inp.resolved:
+        known = [n for n in inp.resolved if n is not None]
+        facts.append(
+            t["resolved_after"].format(
+                n=len(inp.resolved),
+                avg=i18n.plural(lang, "days", round(sum(known) / len(known))),
+            )
+            if known
+            else t["resolved"].format(n=len(inp.resolved))
+        )
     reasons = []
     if overdue:
         reasons.append(t["overdue_reviews"].format(n=len(overdue)))
@@ -289,6 +316,43 @@ def evaluate(inp: Inputs, today: date, lang: str) -> Report:
     else:
         rag = "green"
     areas.append(Area(key="risks", rag=rag, facts=facts, reasons=reasons))
+
+    # Quality: acceptance, tests and UAT per milestone, and where the defects are going.
+    checked = [m for m in inp.milestones if m.has_data]
+    bugs = inp.defects
+    facts = [quality.milestone_line(m, lang) for m in checked if not m.settled]
+    if bugs.total:
+        facts.append(f"{i18n.text('quality', lang, 'defects')}: {quality.defect_line(bugs, lang)}")
+    reasons = []
+    unaccepted = [x for m in checked for x in m.unaccepted]
+    untested = [m for m in checked if m.uat > m.uat_done or m.tests > m.tests_done]
+    overdue_tests = [m for m in untested if m.due is not None and m.due < today]
+    soon = [
+        m for m in untested if m.due is not None and today <= m.due <= today + timedelta(days=14)
+    ]
+    if bugs.growth > 0:
+        reasons.append(t["more_defects"].format(n=bugs.growth))
+    if bugs.urgent:
+        reasons.append(t["urgent_defects"].format(n=bugs.urgent))
+    if unaccepted:
+        reasons.append(t["unaccepted"].format(n=len(unaccepted)))
+    for m in [*overdue_tests, *soon]:
+        name = m.name or i18n.text("quality", lang, "no_milestone")
+        late = m in overdue_tests
+        reasons.append(
+            t["tests_overdue" if late else "tests_soon"].format(
+                milestone=name, date=m.due.isoformat() if m.due else ""
+            )
+        )
+        if late:
+            decisions.append(t["decide_tests"].format(milestone=name))
+    if not checked and not bugs.total:
+        rag, reasons = "grey", [t["no_quality_data"]]
+    elif overdue_tests or bugs.growth >= 5:
+        rag = "red"
+    else:
+        rag = "amber" if reasons else "green"
+    areas.append(Area(key="quality", rag=rag, facts=facts, reasons=reasons))
 
     # Knowledge: how-tos for finished work.
     if inp.finished:

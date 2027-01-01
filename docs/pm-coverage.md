@@ -64,9 +64,9 @@ How agentic-pm maps to the full project-manager role: responsibilities, daily/we
 
 | Responsibility | | Where |
 |---|:-:|---|
-| Acceptance criteria, testing and UAT status | 🗓️ | [#55](https://github.com/Wieshof/agentic-pm/issues/55) |
+| Acceptance criteria, testing and UAT status | ✅ | [built](records.md#quality); [#55](https://github.com/Wieshof/agentic-pm/issues/55) |
 | Definition of done checks | 🗓️ | [#17](https://github.com/Wieshof/agentic-pm/issues/17) |
-| Closure, post-implementation review, lessons learned | 🗓️ | [#55](https://github.com/Wieshof/agentic-pm/issues/55) |
+| Closure, post-implementation review, lessons learned | ✅ | [built](records.md#closing-a-project); [#55](https://github.com/Wieshof/agentic-pm/issues/55) |
 | Knowledge capture during the project | 🗓️ | [#10](https://github.com/Wieshof/agentic-pm/issues/10) |
 
 ### Process improvement & compliance
@@ -107,10 +107,10 @@ A PM's rituals become **scheduled triggers** in `team.yaml` ([#45](https://githu
 
 | Responsibility | | Where |
 |---|:-:|---|
-| Health check against baseline and success criteria | 🗓️ | [#54](https://github.com/Wieshof/agentic-pm/issues/54) |
+| Health check against baseline and success criteria | ✅ | [built](records.md#the-monthly-health-check); [#54](https://github.com/Wieshof/agentic-pm/issues/54) |
 | Financial review and forecast | 🗓️ | [#58](https://github.com/Wieshof/agentic-pm/issues/58) |
 | Capacity planning for 1–3 months | 🗓️ | [#46](https://github.com/Wieshof/agentic-pm/issues/46), [#59](https://github.com/Wieshof/agentic-pm/issues/59) |
-| Retrospective / lessons learned | 🗓️ | [#17](https://github.com/Wieshof/agentic-pm/issues/17), [#55](https://github.com/Wieshof/agentic-pm/issues/55) |
+| Retrospective / lessons learned | ✅ | [built](records.md#closing-a-project); [#17](https://github.com/Wieshof/agentic-pm/issues/17), [#55](https://github.com/Wieshof/agentic-pm/issues/55) |
 | Review and adapt the operating cadence itself | 🗓️ | [#56](https://github.com/Wieshof/agentic-pm/issues/56) |
 | Performance and development conversations | 🚫 | never automated (ADR-0004) |
 

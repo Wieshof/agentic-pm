@@ -15,6 +15,8 @@ becomes a plan draft for the leads (WBS generator, #48), whatever task it names.
 Decisions and meetings (#51, agentic_pm.commands): `/decision …` records one,
 `/notes …` turns meeting notes into decisions and action items, `/agenda` drafts the
 next agenda, and `/why …` (or "Why did we …?") looks up what was decided.
+For leads (#55, agentic_pm.closure): `/lessons` asks everyone what they learned, a reply
+to that question is kept as an answer, and `/closure` proposes the closure report.
 
 Every write is a low-risk comment with the audit footer. Messages from
 senders who are not in team.yaml are never acted on.
@@ -39,12 +41,14 @@ import contextlib
 from collections.abc import Callable
 from datetime import date
 
-from agentic_pm import decisions, i18n, meetings, records
+from agentic_pm import closure, decisions, i18n, meetings, records
 from agentic_pm.actions import Guard
 from agentic_pm.adapters.base import (
+    CLOSED_STATUSES,
     AuditMeta,
     Channel,
     ReadOnlyAdapterError,
+    RecordType,
     Task,
     TaskNotFoundError,
     TaskPatch,
@@ -135,6 +139,9 @@ class Router:
             return "asked_for_task"
         if not msg.text.strip():
             return "ignored_empty"
+
+        if records.record_type(task, self.cfg) is RecordType.LESSONS:
+            return await self.lesson(msg, handle, task)
 
         ticket_lang = self.cfg.ticket_language_of(msg.ref.source)
         name = self.cfg.display_name(handle)
@@ -268,6 +275,8 @@ class Router:
             )
             await self._say(handle, msg, None, text)
             return "agenda_sent"
+        if name in ("lessons", "closure"):
+            return await self.close_project(msg, handle, name)
         if not rest:
             await self._say(handle, msg, None, t[f"usage_{name}"].format(name=who))
             return "command_empty"
@@ -295,6 +304,65 @@ class Router:
         except ReadOnlyAdapterError:
             await self._say(handle, msg, None, t["no_writes"].format(name=who))
             return "writes_disabled"
+
+    # ------------------------------------------------ closing a project (#55)
+
+    async def close_project(self, msg: InboundMessage, handle: str, name: str) -> str:
+        """`/lessons` and `/closure`, for leads of the source only."""
+        lang = self.cfg.language_of(handle)
+        t, who = i18n.texts("closure", lang), self.cfg.display_name(handle)
+        source = self._source(msg, handle)
+        if self.cfg.multi and source is None:
+            text = i18n.text("meeting", lang, "which_source", name=who)
+            await self._say(handle, msg, None, text)
+            return "which_source"
+        if handle not in self.cfg.leads_of(source):
+            await self._say(handle, msg, None, t["leads_only"].format(name=who))
+            return "leads_only"
+        key = self.guard.signer.key if self.guard.signer else None
+        meta = AuditMeta(
+            actor=handle, channel=msg.channel, reason=f"{name} requested", source=source
+        )
+        if name == "lessons":
+            try:
+                item, asked = await closure.ask_lessons(self.guard, source, meta)
+            except ReadOnlyAdapterError:
+                text = i18n.text("meeting", lang, "no_writes", name=who)
+                await self._say(handle, msg, None, text)
+                return "writes_disabled"
+            n = len(closure.lessons_in(item, key))
+            text = t["asked" if asked else "asked_before"].format(
+                name=who, people=asked, task=item.ref.label, n=n
+            )
+            await self._say(handle, msg, None, text)
+            return "lessons_asked" if asked else "lessons_running"
+        c = await closure.gather(self.cfg, self.adapter, source, self.today(), signing_key=key)
+        pr = await closure.propose(self.cfg, self.adapter, c, source, meta)
+        if pr is None:
+            body = t["no_repo"].format(name=who) + "\n\n" + closure.render(c, lang)
+        else:
+            body = t["proposed"].format(name=who, url=pr.url) + "\n\n" + closure.summary(c, lang)
+            if not c.lessons:
+                body += "\n\n" + t["hint_lessons"]
+        await self._say(handle, msg, None, body)
+        return "closure_proposed" if pr else "closure_sent"
+
+    async def lesson(self, msg: InboundMessage, handle: str, item: Task) -> str:
+        """An answer to the lessons-learned question, kept in the person's own words."""
+        t = i18n.texts("closure", self.cfg.language_of(handle))
+        name = self.cfg.display_name(handle)
+        if item.status in CLOSED_STATUSES:
+            await self._say(handle, msg, None, t["too_late"].format(name=name))
+            return "lessons_closed"
+        meta = AuditMeta(
+            actor=handle, channel=msg.channel, reason=closure.LESSON, source=item.ref.source
+        )
+        try:
+            await closure.keep_lesson(self.guard, item, msg.text, meta)
+        except ReadOnlyAdapterError:
+            return "writes_disabled"
+        await self._say(handle, msg, item.ref, t["thanks"].format(name=name))
+        return "lesson_kept"
 
     def _source(self, msg: InboundMessage, handle: str) -> str | None:
         """The source a message without a task belongs to: the person's only one."""

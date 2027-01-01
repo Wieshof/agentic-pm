@@ -143,6 +143,7 @@ class InMemoryTracker:
             milestone=new.milestone,
             description=f"{new.description}\n\n{footer}".lstrip(),
             updated_at=datetime.now(UTC),
+            created_at=datetime.now(UTC),
         )
         self._tasks[str(ref)] = task
         self._edges += [Edge(source=b, target=ref) for b in new.blocked_by]

@@ -57,6 +57,12 @@ lexicon:
   spoken_make_end: ["machen", "erstellen", "entwerfen", "schreiben", "vorbereiten"]
   spoken_new: ["einen", "einen neuen", "nen"]
   spoken_about: ["für", "zu", "zum", "zur"]
+  cmd_lessons: ["erfahrungen", "erkenntnisse"]
+  cmd_closure: ["abschluss", "abschlussbericht"]
+  acceptance_headings: ["abnahmekriterien", "akzeptanzkriterien", "abnahme", "fertig, wenn"]
+  defect_labels: ["fehler", "mangel"]
+  test_labels: ["prüfung"]
+  uat_labels: ["abnahmetest", "abnahme"]
 
 texts:
   messages:
@@ -339,6 +345,16 @@ texts:
     area_schedule: Zeitplan
     area_scope: Umfang
     area_risks: Risiken
+    area_quality: Qualität
+    resolved: 'RAID-Einträge erledigt: {n}'
+    resolved_after: 'RAID-Einträge erledigt: {n}, im Schnitt nach {avg}'
+    more_defects: 'offene Fehler in vier Wochen um {n} gestiegen'
+    urgent_defects: 'dringende Fehler offen: {n}'
+    unaccepted: 'fertig, aber mit nicht abgehakten Abnahmekriterien: {n}'
+    tests_overdue: 'Tests für {milestone} sind noch offen, und der Termin ({date}) ist vorbei'
+    tests_soon: 'Tests für {milestone} sind noch offen, fällig am {date}'
+    no_quality_data: noch keine Abnahmekriterien, Tests oder Fehler im Tracker
+    decide_tests: 'Wer schließt die offenen Tests für {milestone} ab, oder geht es auch ohne?'
     area_knowledge: Wissen
     rag_green: im Plan
     rag_amber: braucht Aufmerksamkeit
@@ -419,6 +435,71 @@ texts:
     created: '✅ Freigegeben von {name}. Angelegt:'
     declined: 🙅 {name} hat sich gegen diese Änderung entschieden. Es wurde nichts angelegt.
     unreadable: '⚠️ Den Plan in diesem Änderungsantrag konnte ich nicht lesen ({problem}), deshalb wurde nichts angelegt. Bitte korrigier den agent-pm-plan-Block; ich frage neu, sobald er lesbar ist.'
+  quality:
+    heading: 🧪 Qualität
+    criteria: '{met} von {total} Abnahmekriterien erfüllt'
+    tests: 'Tests {done} von {total}'
+    uat: 'Abnahmetests {done} von {total}'
+    no_milestone: Ohne Meilenstein
+    defects: Fehler
+    trend: '{points} offen über vier Wochen ({opened} neu, {fixed} behoben)'
+    unaccepted: 'fertig, aber nicht jedes Kriterium ist abgehakt: {tasks}'
+  closure:
+    title: 'Abschlussbericht, {date}'
+    intro: Was geplant war, was geliefert wurde und was noch jemanden braucht. Berechnet aus dem Tracker und den Basisplänen.
+    h_delivered: Geliefert gegenüber geplant
+    totals: 'Aufgaben: {done} fertig, {open} noch offen, {cancelled} abgebrochen'
+    planned: 'Erster Basisplan ({date}): {n} geplant, davon {done} fertig, {open} noch offen, {dropped} weggefallen'
+    added: 'Nach dem ersten Basisplan dazugekommen oder dort ohne Termin: {n}'
+    no_baseline: Es gibt keinen Basisplan. Deshalb steht hier nur, was geliefert wurde, nicht der Vergleich mit dem Plan.
+    h_milestones: Meilensteine
+    ms_planned: 'geplant {date}'
+    ms_agreed: 'später vereinbart {date}'
+    ms_finished: 'fertig {date}'
+    ms_late: '({days} zu spät)'
+    ms_on_time: (pünktlich)
+    ms_open: 'noch offen (Aufgaben: {n})'
+    ms_unknown: kein Enddatum im Tracker
+    h_changes: Änderungen unterwegs
+    changes: 'Änderungsanträge: {n} ({approved} freigegeben, {declined} abgelehnt, {waiting} noch offen)'
+    h_quality: Abnahme und Qualität
+    unaccepted: '{task} ist fertig, aber nicht jedes Abnahmekriterium ist abgehakt'
+    defects: 'Fehler: {total} gemeldet, {fixed} behoben'
+    h_handover: Übergeben
+    nothing_open: Es ist nichts mehr offen. 🎉
+    open_work: Offene Arbeit
+    open_risks: Offene Risiken und Probleme
+    open_changes: Änderungsanträge ohne Entscheidung
+    nobody: 🙋 noch niemand zuständig
+    more: '… und {n} weitere im Tracker'
+    h_decisions: Entscheidungen, die weiter gelten
+    h_lessons: Erfahrungen
+    no_lessons: Keine gesammelt.
+    lessons_file: 'Erfahrungen, {date}'
+    pr_body: Der Abschlussbericht, mit den Erfahrungen, falls es welche gibt. Bitte prüfen, korrigieren, was nicht stimmt, und zusammenführen, wenn alles passt.
+    lessons_title: Erfahrungen aus dem Projekt
+    lessons_about: 'Ich habe alle im Projekt gefragt, was das nächste genauso oder anders machen sollte. Die Antworten kommen hier als Kommentare an. In den Abschlussbericht kommen sie ohne Namen. Schließ diesen Eintrag, wenn Ihr fertig gesammelt habt.'
+    ask_subject: 💡 Eine Frage zum Abschluss
+    ask_body: 'Hallo {name},
+
+
+      das Projekt geht zu Ende, und Deine Sicht hilft dem nächsten:
+
+
+      Was sollten wir nächstes Mal genauso machen, und was anders?
+
+
+      Ein, zwei Sätze reichen völlig, antworte einfach hier. Deine Antwort steht dann bei {task}, wo das Team sie lesen kann. Im Bericht erscheint sie ohne Deinen Namen. Keine Antwort ist auch in Ordnung. 😊'
+    thanks: 'Danke Dir, {name}! Das habe ich für das nächste Projekt festgehalten. 💡'
+    too_late: 'Danke, {name}! Die Sammlung ist schon geschlossen, deshalb habe ich das nicht mehr aufgenommen. Deine Teamleitung kann es noch in den Bericht schreiben.'
+    leads_only: 'Hallo {name}, einen Projektabschluss kann nur die Teamleitung starten. Magst Du dort kurz nachfragen?'
+    asked: 'Erledigt, {name}! Ich habe alle nach ihren Erfahrungen gefragt (erreicht: {people}). Die Antworten kommen bei {task} an. Schick /abschluss, wenn Du den Bericht möchtest.'
+    asked_before: 'Ich habe schon alle gefragt, {name}. Antworten bisher bei {task}: {n}. Schließ erst diesen Eintrag, wenn Du eine neue Runde starten möchtest.'
+    proposed: 'Hier ist der Abschlussbericht, {name}. Bitte prüf ihn und führ ihn zusammen, wenn alles stimmt: {url}'
+    no_repo: 'Hier ist der Abschlussbericht, {name}. Dieser Tracker hat kein Repository, in das ich ihn legen könnte. Speichere ihn bitte dort, wo Dein Team ihn findet:'
+    left: 'Zu übergeben: {n}'
+    n_lessons: 'Erfahrungen: {n}'
+    hint_lessons: 'Noch keine Erfahrungen gesammelt. Schick /erfahrungen, dann stelle ich allen eine kurze Frage; danach bekommst Du mit /abschluss einen Bericht mit den Antworten.'
   decision:
     title: Entscheidung
     why: Warum
@@ -529,6 +610,10 @@ texts:
     lang_note: ' (auf {lang})'
     note_title: '### Notiz von {author} per {channel}'
 plurals:
+  open_defects:
+    zero: keine offenen Fehler
+    one: 1 offener Fehler
+    other: '{n} offene Fehler'
   work_items:
     one: 1 Arbeitspaket
     other: '{n} Arbeitspakete'

@@ -64,9 +64,9 @@ Wie agentic-pm die komplette Rolle einer Projektleitung abdeckt: Aufgaben, tägl
 
 | Aufgabe | | Wo |
 |---|:-:|---|
-| Abnahmekriterien, Test- und UAT-Status | 🗓️ | [#55](https://github.com/Wieshof/agentic-pm/issues/55) |
+| Abnahmekriterien, Test- und UAT-Status | ✅ | [gebaut](records.md#qualität); [#55](https://github.com/Wieshof/agentic-pm/issues/55) |
 | Definition-of-Done-Prüfungen | 🗓️ | [#17](https://github.com/Wieshof/agentic-pm/issues/17) |
-| Abschluss, Review nach Einführung, Lessons Learned | 🗓️ | [#55](https://github.com/Wieshof/agentic-pm/issues/55) |
+| Abschluss, Review nach Einführung, Lessons Learned | ✅ | [gebaut](records.md#ein-projekt-abschließen); [#55](https://github.com/Wieshof/agentic-pm/issues/55) |
 | Wissen während des Projekts sichern | 🗓️ | [#10](https://github.com/Wieshof/agentic-pm/issues/10) |
 
 ### Prozessverbesserung & Compliance
@@ -107,10 +107,10 @@ Die Rituale einer Projektleitung werden zu **geplanten Auslösern** in `team.yam
 
 | Aufgabe | | Wo |
 |---|:-:|---|
-| Gesundheitscheck gegen Basisplan und Erfolgskriterien | 🗓️ | [#54](https://github.com/Wieshof/agentic-pm/issues/54) |
+| Gesundheitscheck gegen Basisplan und Erfolgskriterien | ✅ | [gebaut](records.md#der-monatliche-gesundheitscheck); [#54](https://github.com/Wieshof/agentic-pm/issues/54) |
 | Finanz-Review und Prognose | 🗓️ | [#58](https://github.com/Wieshof/agentic-pm/issues/58) |
 | Kapazitätsplanung für 1–3 Monate | 🗓️ | [#46](https://github.com/Wieshof/agentic-pm/issues/46), [#59](https://github.com/Wieshof/agentic-pm/issues/59) |
-| Retrospektive / Lessons Learned | 🗓️ | [#17](https://github.com/Wieshof/agentic-pm/issues/17), [#55](https://github.com/Wieshof/agentic-pm/issues/55) |
+| Retrospektive / Lessons Learned | ✅ | [gebaut](records.md#ein-projekt-abschließen); [#17](https://github.com/Wieshof/agentic-pm/issues/17), [#55](https://github.com/Wieshof/agentic-pm/issues/55) |
 | Den eigenen Arbeitstakt prüfen und anpassen | 🗓️ | [#56](https://github.com/Wieshof/agentic-pm/issues/56) |
 | Leistungs- und Entwicklungsgespräche | 🚫 | nie automatisiert (ADR-0004) |
 

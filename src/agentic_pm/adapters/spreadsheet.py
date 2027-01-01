@@ -487,6 +487,7 @@ _RECORD_DEST: dict[RecordType, tuple[str, str, str]] = {
     RecordType.DEPENDENCY: ("RAID", "raid.csv", "DEP"),
     RecordType.CHANGE_REQUEST: ("Changes", "changes.csv", "CHG"),
     RecordType.DECISION: ("Decisions", "decisions.csv", "DEC"),
+    RecordType.LESSONS: ("Lessons", "lessons.csv", "LL"),
     RecordType.MILESTONE: ("Milestones", "milestones.csv", "MS"),
 }
 _NOTES_DEST = ("Notes", "notes.csv")
